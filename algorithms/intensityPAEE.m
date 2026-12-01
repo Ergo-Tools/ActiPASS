@@ -131,7 +131,8 @@ if ~iscell(fixed), fixed = num2cell(fixed); end
 for k = 1:numel(fixed)
     e = ismember(act, fixed{k}.activity);
     paee(e) = fixed{k}.paee;
-    if isscalar(fixed), fName = "other"; else, fName = "fixed" + k; end
+    if isfield(fixed{k}, 'name'), fName = string(fixed{k}.name);
+    elseif isscalar(fixed), fName = "other"; else, fName = "fixed" + k; end
     nPred.(fName) = nnz(e);
 end
 fn = string(fieldnames(nPred))';

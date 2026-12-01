@@ -23,6 +23,14 @@ Changes:
 6. Actipass desktop app 2026.11.7-alpha (desktop/): the two raw+posture versions in the settings; the source of
    the 2026.11.6-alpha changes is now also here (engine restart after sleep, licence files of readGT3xMex in the
    installer, `npm run clean`) (see desktop/CHANGELOG.md).
+7. raw+posture: 10 s windows mostly kneeling (calf accelerometer) get a fixed PAEE of 0.108 kJ/kg/min (1.55 MET,
+   as MET_Kneel) in "<ID> - PAEE.bin" instead of 0 (algorithms/IntensityModels.json; the fixed entries have
+   names, used in the log of algorithms/intensityPAEE.m). The statistics still give each kneeling second the MET
+   of the posture algorithm (MET_Kneel, or the walking MET of its cadence).
+8. raw+posture statistics (stats/genVariables.m): seconds of standing, moving, walking, running, stairs, cycling
+   or other in a 10 s window that is mostly lying, sitting or sleep (PAEE 0) had no intensity class (0.3-0.5% of
+   the awake time, missing from the SED/LPA/MPA/VPA times). They now get the MET of the posture algorithm as
+   PAEE, as kneeling does. LPA, MPA and VPA times increase slightly.
 
 
 Actipass Version 2026.11.6 (2026-11-26)

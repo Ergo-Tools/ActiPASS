@@ -52,8 +52,11 @@ https://github.com/MStraczkiewicz/find_walking
 The `raw+posture` intensity algorithm (setting `INT_ALG`) estimates physical activity energy expenditure (PAEE)
 per 10 s window from the raw thigh acceleration and the activity types. Spectral features of each window (16 per
 axis of the vector magnitude and x, y, z) go into a MARS model chosen by the activity type (standing/moving,
-stairs, walking/running, cycling; "other" has a fixed PAEE, the remaining activities 0). The statistics apply
-each window's PAEE to its seconds and classify them with the PAEE cut-offs.
+stairs, walking/running, cycling; "other" and kneeling have a fixed PAEE, the remaining activities 0). The
+statistics ([`stats/genVariables.m`](../stats/genVariables.m)) apply each window's PAEE to its seconds and
+classify them with the PAEE cut-offs. Seconds of lying, sitting, sleep and kneeling get fixed values (kneeling:
+the MET of the posture algorithm), and so do seconds of the other activities in a window without a model (a
+window that is mostly lying, sitting or sleep): those get the MET of the posture algorithm.
 
 It has two versions that give the same PAEE:
 

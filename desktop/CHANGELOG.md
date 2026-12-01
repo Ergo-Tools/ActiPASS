@@ -12,6 +12,9 @@ Changes:
 2. "raw+posture (R)" about 2x faster; its large temporary files go to the local temp folder, not the project.
    PAEE is saved as "<ID> - PAEE.bin"; statistics also read the PAEE.csv of earlier projects. See the classic
    app's ChangeLog.txt for details, including a fix of how the 10 s PAEE is applied to seconds.
+3. raw+posture: kneeling (calf accelerometer) gets a fixed PAEE in "<ID> - PAEE.bin", and in the statistics
+   short stand, move or walk periods in a window that is mostly sitting or lying get the MET of the posture
+   algorithm; before, they had no intensity class (see the classic app's ChangeLog.txt).
 
 ## 2026.11.6-alpha (2026-11-26)
 

@@ -124,6 +124,20 @@ else % raw+posture (R or MATLAB version: the same PAEE)
         kneelMET=genMETOther(rowsKneel,Steps*60,Settings,Settings.MET_Kneel);
         PerSecT.paee(rowsKneel) = kneelMET(rowsKneel)*0.06973*sc;
     end
+    % PAEE is per 10 s window of the most frequent activity: seconds of stand ... other (3-9) in a
+    % window the models do not cover (mostly lying, sitting or sleep: PAEE 0) would be below the
+    % lowest cut-off and get no intensity class; they get the MET of the posture algorithm as PAEE
+    rowsGap=~rows_SI & Activity>=3 & Activity<=9 & ~(PerSecT.paee>=0.06*sc);
+    if any(rowsGap)
+        gapMET=Settings.MET_Stand*(rowsGap & Activity==3)+...
+            Settings.MET_Move*(rowsGap & Activity==4)+...
+            genMETWalk(rowsGap & Activity==5,Steps*60,Settings)+...
+            Settings.MET_Running*(rowsGap & Activity==6)+...
+            Settings.MET_Stairs*(rowsGap & Activity==7)+...
+            Settings.MET_Cycle*(rowsGap & Activity==8)+...
+            genMETOther(rowsGap & Activity==9,Steps*60,Settings);
+        PerSecT.paee(rowsGap) = gapMET(rowsGap)*0.06973*sc;
+    end
 
     % filter (smoothen) PAEE if needed
     if ~strcmpi(Settings.FilterTAI,"off")

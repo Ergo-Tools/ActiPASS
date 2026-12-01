@@ -4,7 +4,8 @@
   "windowSec": 10,
   "defaultPAEE": 0,
   "fixed": [
-    {"activity": [9], "paee": 0.10000000000000001}
+    {"name": "other", "activity": [9], "paee": 0.10000000000000001},
+    {"name": "kneel", "activity": [12], "paee": 0.108}
   ],
   "models": [
     {"name": "standmov", "activity": [3, 4], "variables": ["P90_y"],
