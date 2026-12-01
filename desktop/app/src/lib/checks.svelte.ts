@@ -57,6 +57,8 @@ export function checks(): Check[] {
 
   // settings: the raw+posture intensity algorithm is experimental
   if (typeof s?.INT_ALG === "string" && s.INT_ALG.startsWith("raw+posture")) add("settings", "warning", "The raw+posture intensity algorithm is experimental: check its results before you use them.");
+  // settings: the Motus cadence algorithm is experimental
+  if (s?.CADALG === "Motus") add("settings", "warning", "The Motus cadence algorithm is experimental: check its results (cadence, steps) before you use them.");
 
   // diary and calibration
   if (!batch.diaryFile && !batch.noDiary) add("diary", "error", "Choose a diary or 'No diary'.");

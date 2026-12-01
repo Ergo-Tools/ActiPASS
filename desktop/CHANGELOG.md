@@ -1,5 +1,14 @@
 # Actipass desktop app: change log
 
+## 2026.12.1-alpha (2026-12-01)
+
+Released together with the classic Actipass app 2026.12.1.
+
+Changes:
+1. New experimental cadence algorithm "Motus (experimental)" (Settings > Processing > Cadence algorithm), ported
+   from ActiMotus: cadence from the thigh swing. FFT stays the default. The checks show a warning when it is
+   chosen. See the classic app's ChangeLog.txt for a comparison with FFT.
+
 ## 2026.11.7-alpha (2026-11-27)
 
 Released together with the classic Actipass app 2026.11.7.

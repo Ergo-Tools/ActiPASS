@@ -1,3 +1,19 @@
+Actipass Version 2026.12.1 (2026-12-01)
+#############################################
+
+Changes:
+1. New experimental cadence algorithm "Motus" (setting CADALG = "Motus"; library/findCadenceMotus.m,
+   library/LoadSettings.m): a MATLAB port of the step-rate estimator of ActiMotus
+   (https://github.com/actimotus/actimotus, BSD 3-Clause). Cadence from the thigh's angle from vertical: each
+   stride rate is scored by the sum of its first 4 harmonics in a 4 s window, checked for octave errors and
+   doubled. FFT (library/findCadenceN.m) stays the default. In a free-living test (16 recordings, 125 days) the
+   two agreed within 10% on 72% of walking seconds; Motus gave lower cadence in short, irregular walking
+   (sometimes half of it) and 8-23% fewer steps per day. Check its results before you use them.
+2. Actipass desktop app 2026.12.1-alpha (desktop/): the Motus option in the settings
+   (desktop/engine-matlab/settings.schema.json) with a warning in the checks (see desktop/CHANGELOG.md).
+3. Actipass CLI 2026.12.1 (cli/): version only (the CLI always uses the FFT cadence algorithm).
+
+
 Actipass Version 2026.11.7 (2026-11-27)
 #############################################
 

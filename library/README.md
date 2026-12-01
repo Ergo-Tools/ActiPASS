@@ -21,6 +21,7 @@ non-wear, orientation checks, synchronisation, figures and small helpers.
 | [`resampleAcc.m`](resampleAcc.m) | Resamples accelerometer data to an evenly spaced time axis |
 | [`FindAnglesAndVM.m`](FindAnglesAndVM.m) | Angles (6 Hz low-pass), vector magnitude and normalised acceleration |
 | [`findCadenceN.m`](findCadenceN.m) | Step frequency (cadence) from the thigh acceleration (FFT algorithm) |
+| [`findCadenceMotus.m`](findCadenceMotus.m) | **Experimental:** step frequency (cadence) from the thigh swing (Motus algorithm, ported from [ActiMotus](https://github.com/actimotus/actimotus), BSD 3-Clause; setting `CADALG` = `Motus`) |
 | [`NotWorn.m`](NotWorn.m) | Non-wear periods |
 | [`NotWornQC.m`](NotWornQC.m) | Non-wear periods for the quality check (auto trim) |
 | [`ProcessNonWearAndBedtime.m`](ProcessNonWearAndBedtime.m) | Thigh non-wear with time-in-bed adjustment |
