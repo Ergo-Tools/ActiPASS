@@ -42,12 +42,12 @@ npm ci
 ## 3. Build the executable
 
 ```powershell
-Set-Content version.json '{"version": "2026.11.3"}'
+Set-Content version.json '{"version": "<version>"}'
 npx tauri build --no-bundle --config version.json
 ```
 
-Write the Actipass version of the source (see `ChangeLog.txt` in the repository root) in `version.json`
-instead of 2026.11.3: the app compares it with the engine's version. Without `--config`, the app has the
+Replace `<version>` with the Actipass version of the source (year.month.number; see `ChangeLog.txt` in the
+repository root): the app compares it with the engine's version. Without `--config`, the app has the
 placeholder version 0.1.0 and warns that the engine has another version.
 
 The first build takes several minutes (Rust compiles all its packages); later builds are faster. The

@@ -77,8 +77,8 @@ messages.
 |---|---|---|
 | `token` | string | The token from the command line. The app removes it before showing the hello. |
 | `engine` | string | `"matlab"`. |
-| `engineVersion` | string | Actipass version, e.g. `"2026.11.3"` (`"unknown"` if it cannot be read). |
-| `engineBuild` | string | Build of a compiled engine, e.g. `"2026.11.3.32718"`; `""` in MATLAB. The desktop app compares it with the engine build it was released with. |
+| `engineVersion` | string | Actipass version, e.g. `"<version>"` (`"unknown"` if it cannot be read). |
+| `engineBuild` | string | Build of a compiled engine, the Actipass version plus a build number (`"<version>.<build>"`); `""` in MATLAB. The desktop app compares it with the engine build it was released with. |
 | `matlabVersion` | string | Output of MATLAB `version` (MATLAB or MATLAB Runtime). |
 | `deployed` | bool | `true` for the compiled engine. |
 | `pid` | number | Process ID of the engine. |
@@ -419,7 +419,7 @@ Result: `{files, status: "Demo batch completed"}`. Progress job `debug.demoJob`,
 `>` app to engine, `<` engine to app (one JSON message per line; values shortened):
 
 ```
-< {"jsonrpc":"2.0","method":"engine.hello","params":{"token":"9f2c...","engine":"matlab","engineVersion":"2026.11.3","engineBuild":"2026.11.3.32718","matlabVersion":"24.2.0.... (R2024b)","deployed":true,"pid":12345,"paths":{"config":"","actipass":"","utils":"","binaryFileSupport":"","actipassFound":true,"warnings":[]}}}
+< {"jsonrpc":"2.0","method":"engine.hello","params":{"token":"9f2c...","engine":"matlab","engineVersion":"<version>","engineBuild":"<version>.<build>","matlabVersion":"24.2.0.... (R2024b)","deployed":true,"pid":12345,"paths":{"config":"","actipass":"","utils":"","binaryFileSupport":"","actipassFound":true,"warnings":[]}}}
 > {"jsonrpc":"2.0","id":1,"method":"debug.demoJob","params":{"files":2,"steps":2,"delay":0.5}}
 < {"jsonrpc":"2.0","method":"progress","params":{"job":"debug.demoJob","title":"Demo batch","value":0,"message":"Initializing...","indeterminate":false}}
 < {"jsonrpc":"2.0","method":"log","params":{"level":"info","text":"Demo batch started: 2 files x 2 steps","time":"10:15:02"}}
