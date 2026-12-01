@@ -55,6 +55,8 @@ try
     
     %Import af data from csv or npy file:
     if strcmpi(ext,".npy")
+        % TODO: ActivPAL .npy files are not supported yet. readNPY (npy-matlab, in npy-matlab/) would read them,
+        % but npy-matlab is not part of the public Actipass source; add it (with its licence) before enabling this.
         %data = readNPY(Fil);
          error("Cannot load NPY format files");
     elseif strcmpi(ext,".csv")
