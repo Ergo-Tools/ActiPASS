@@ -17,7 +17,7 @@ See [**Actipass variable definitions**](https://github.com/Ergo-Tools/ActiPASS/w
 
 ## How stats generation module work
 1. The function [**genStat**](genStats.m) is called by Actipass GUI after the completion of one or more batch processes
-2. [**genStat**](genStats.m) parses the file [**Actipass_QC_MasterFile.xlsx**](https://github.com/Ergo-Tools/ActiPASS/wiki/Actipass-project-folder-structure#5-actipass_qc_masterfilexlsx)
+2. [**genStat**](genStats.m) parses the file [**Actipass_QC_MasterFile.xlsx**](https://github.com/Ergo-Tools/ActiPASS/wiki/Actipass-project-folder-structure#actipass_qc_masterfilexlsx)
 3. It then loads raw (1s epoch) activity and sedentary behaviour data for each participant
 4. It calls the function [**genDlyTable**](genDlyTable.m) and/or [**genEventTable**](genEventTable.m) to generate daily and/or event interval based tables
 5. These functions in turn calls **genVariables**, **genAktStats** and **findBouts** functions.
