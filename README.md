@@ -49,7 +49,7 @@ Please contact developers via email to receive a compiled executable version of 
 
 [**Documentation**](https://github.com/Ergo-Tools/ActiPASS/wiki)
 
-[**Acti4**](https://github.com/motus-nfa/Acti4/)
+[**Acti4**](https://github.com/motus-nfa/Acti4/) and [**Actimotus**](https://github.com/actimotus/actimotus)
 
 [**Open source contributions**](https://github.com/Ergo-Tools/ActiPASS/wiki/Open-source-software-used-by-Actipass)
 
