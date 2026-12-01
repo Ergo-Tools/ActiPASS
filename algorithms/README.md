@@ -34,6 +34,10 @@ algorithm.
 
 ## Wavelet cadence algorithms (not included)
 
+> **Experimental.** In free-living data the wavelet algorithms find no cadence in about a quarter of the walking
+> (and Wavelet1 none in running), so they give fewer steps than the default `FFT`. Check their results before you
+> use them.
+
 The cadence algorithms `Wavelet1` and `Wavelet2` (setting `CADALG`) use a modified version of `find_walking.m` and
 `find_continuous_dominant_peaks.m` by Marcin Straczkiewicz, the MATLAB implementation of:
 

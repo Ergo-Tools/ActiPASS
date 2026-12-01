@@ -296,7 +296,7 @@ end
 % the flag for cadence detection algorithm
 if ~isfield(Settings,'CADALG')|| ismissing(Settings.CADALG) ||...
         ~matches(Settings.CADALG,["FFT","Wavelet1","Wavelet2","Motus"])
-    Settings.CADALG="FFT";% alternatives ("FFT","Wavelet1","Wavelet2","Motus"; Motus is experimental)
+    Settings.CADALG="FFT";% alternatives ("FFT","Wavelet1","Wavelet2","Motus"; Wavelet1, Wavelet2 and Motus are experimental)
 end
 
 % enable or disable seated transport detection'

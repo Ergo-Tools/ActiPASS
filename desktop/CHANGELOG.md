@@ -8,6 +8,8 @@ Changes:
 1. New experimental cadence algorithm "Motus (experimental)" (Settings > Processing > Cadence algorithm), ported
    from ActiMotus: cadence from the thigh swing. FFT stays the default. The checks show a warning when it is
    chosen. See the classic app's ChangeLog.txt for a comparison with FFT.
+2. The cadence algorithms Wavelet1 and Wavelet2 are shown as "(experimental)" and the checks warn when one is
+   chosen (they miss the cadence in about a quarter of the walking; see the classic app's ChangeLog.txt).
 
 ## 2026.11.7-alpha (2026-11-27)
 
