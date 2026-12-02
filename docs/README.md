@@ -18,18 +18,15 @@ Please acknowledge the Developers and NFA as the source of the Software in any p
 Actipass is made possible by [these open source software](https://github.com/Ergo-Tools/ActiPASS/wiki/Open-source-software-used-by-Actipass) and developers [acknowledge](https://github.com/Ergo-Tools/ActiPASS/wiki/acknowledgements) all who contributed in various means.
 
 ### Actipass graphical user interface
-<figure>
-    <img width="655" alt="image" src="https://github.com/user-attachments/assets/dcfcc005-d0c8-45d7-ac61-dee58910d462" />
-    
-    Actipass desktop app - A modern Rust/Tauri based GUI 
-</figure>
 
-
-<figure>
-    <img width="655" alt="image" src="https://github.com/user-attachments/assets/b5710dbc-898e-422a-b7b6-1602f369406a" />
+<img width="655" alt="image" src="https://github.com/user-attachments/assets/dcfcc005-d0c8-45d7-ac61-dee58910d462" />
     
-    Actipass classic desktop app 
-</figure>
+*Actipass desktop app - A modern Rust/Tauri based GUI*
+
+<img width="655" alt="image" src="https://github.com/user-attachments/assets/b5710dbc-898e-422a-b7b6-1602f369406a" />
+    
+*Actipass classic desktop app*
+
 
 ### Download Actipass
 
