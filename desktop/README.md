@@ -32,7 +32,7 @@ its source is not in this repository.
 ## Building
 
 See [docs/building.md](docs/building.md). In short: Node.js, Rust and the Visual Studio C++ build
-tools; `npm install` and `npm run dev:app` in `app/`.
+tools; `npm ci` and `npm run dev:app` in `app/`.
 
 Notes for this public copy:
 
