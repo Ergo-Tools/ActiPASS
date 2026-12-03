@@ -35,7 +35,6 @@
       {:else if project.info.batches.length}
         <label class="muted" for="batch">{batchLabel}</label>
         <select id="batch" bind:value={project.batch} disabled={!!engine.busy}>
-          <option value="">—</option>
           {#each project.info.batches as b}<option value={b}>{b}</option>{/each}
         </select>
       {/if}

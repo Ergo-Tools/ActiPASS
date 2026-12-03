@@ -33,9 +33,24 @@ export interface ProjectInfo {
   masterFilePaths: boolean;
 }
 
+export interface BatchSummary {
+  batch: string;
+  file: string;
+  /** false: the batch has no batch QC table (counts are 0) */
+  exists: boolean;
+  summary: ProjectSummary;
+  /** sum of ProcessTime(s) of the batch QC table */
+  processSec: number;
+  warning: string;
+}
+
 export const project = $state({
   info: null as ProjectInfo | null,
   batch: "",
+  /** QC counts of the selected batch (project.batchSummary), for project + batch in batchKey */
+  batchSummary: null as BatchSummary | null,
+  batchKey: "",
+  batchError: "",
   loading: false,
   error: "",
   recent: loadPref<string[]>("recentProjects", []),
@@ -59,6 +74,7 @@ export async function openProject(dir: string) {
     // selection (a finished batch run selects its own batch, see runBatch)
     const same = project.info?.dir === info.dir;
     project.info = info;
+    clearBatchSummary(); // opened or reloaded: read the batch counts again
     if (!same || !info.batches.includes(project.batch)) project.batch = info.lastBatch;
     project.recent = [dir, ...project.recent.filter((d) => d !== dir)].slice(0, 8);
     savePref("recentProjects", project.recent);
@@ -85,4 +101,32 @@ export function closeProject() {
   project.info = null;
   project.batch = "";
   project.error = "";
+  clearBatchSummary();
+}
+
+function clearBatchSummary() {
+  project.batchSummary = null;
+  project.batchKey = "";
+  project.batchError = "";
+}
+
+/** project + batch the batch counts belong to */
+export function batchSummaryKey(): string {
+  return project.info && project.batch ? `${project.info.dir}|${project.batch}` : "";
+}
+
+/** read the QC counts of the selected batch (its batch QC table), as the GUI's batch dropdown;
+ *  once per project + batch (Reload reads them again) */
+export async function loadBatchSummary() {
+  const key = batchSummaryKey();
+  if (!key || key === project.batchKey) return;
+  project.batchKey = key;
+  project.batchSummary = null;
+  project.batchError = "";
+  try {
+    const r = await request<BatchSummary>("project.batchSummary", { dir: project.info!.dir, batch: project.batch });
+    if (project.batchKey === key) project.batchSummary = r;
+  } catch (e) {
+    if (project.batchKey === key) project.batchError = errorText(e);
+  }
 }

@@ -5,10 +5,21 @@
   import { open, ask } from "@tauri-apps/plugin-dialog";
   import { revealItemInDir } from "@tauri-apps/plugin-opener";
   import { engine, request, addLog, errorText } from "../engine.svelte";
-  import { project, openProject, closeProject, projectLocked } from "../project.svelte";
+  import { project, openProject, closeProject, projectLocked, loadBatchSummary, batchSummaryKey } from "../project.svelte";
   import { pendingCount, saveStatus, discardStatus } from "../qc.svelte";
 
   let connected = $derived(engine.status.state === "connected");
+
+  // ---- the selected batch (shared with the top bar, Quality check and Statistics): its QC
+  //      counts from its batch QC table, as the GUI's batch dropdown
+  let bs = $derived(project.batchKey === batchSummaryKey() ? project.batchSummary : null);
+  $effect(() => {
+    if (connected && !engine.busy && project.info?.hasMasterQC && batchSummaryKey() !== project.batchKey) loadBatchSummary();
+  });
+  function duration(sec: number): string {
+    const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = Math.round(sec % 60);
+    return h ? `${h} h ${m} min` : m ? `${m} min ${s} s` : `${s} s`;
+  }
 
   // ---- clean unfinished or empty batch folders (the GUI's Tools menu item)
   let toDelete = $state<string[]>([]);
@@ -115,6 +126,7 @@
   </div>
 
   {#if info.hasMasterQC}
+    <p class="muted caption">All batches (master QC table)</p>
     <div class="grid">
       {#each cards as c}
         <div class="stat card" class:flagged={c.flag && info.summary[c.key] > 0}>
@@ -128,19 +140,52 @@
   {#if info.batches.length || info.batchFolders.length}
     <div class="card">
       <h2>Batches<HelpLink doc={manual("project", "batches")} label="Batches" /></h2>
-      <ul class="batches">
-        {#each info.batchFolders as b}
-          <li>
-            {#if unfinished.includes(b)}
-              <label class="del"><input type="checkbox" value={b} bind:group={toDelete} disabled={projectLocked()} /> <span class="mono">{b}</span></label>
-              <span class="warn">not in master QC table (unfinished or empty)</span>
+      <div class="batchwrap">
+        <ul class="batches">
+          {#each info.batchFolders as b}
+            <li>
+              {#if unfinished.includes(b)}
+                <label class="del"><input type="checkbox" value={b} bind:group={toDelete} disabled={projectLocked()} /> <span class="mono">{b}</span></label>
+                <span class="warn">not in master QC table (unfinished or empty)</span>
+              {:else}
+                <label class="pick" title="Select this batch (also for Quality check and Statistics)">
+                  <input type="radio" name="batch" value={b} bind:group={project.batch} disabled={projectLocked()} />
+                  <span class="mono">{b}</span>
+                </label>
+                {#if b === info.lastBatch}<span class="muted">last</span>{/if}
+              {/if}
+            </li>
+          {/each}
+        </ul>
+
+        {#if project.batch}
+          <div class="bsum">
+            <h3>Batch <span class="mono">{project.batch}</span><HelpLink doc={manual("project", "batch-summary")} label="Batch summary" /></h3>
+            {#if bs}
+              {#if !bs.exists}
+                <p class="warn">No batch QC table (Actipass_BatchQC.csv) in this batch folder.</p>
+              {:else}
+                <div class="minigrid">
+                  {#each cards as c}
+                    <div class="mini" class:flagged={c.flag && bs.summary[c.key] > 0}>
+                      <span class="value">{bs.summary[c.key]}</span>
+                      <span class="muted">{c.key === "totalFiles" ? "Files in batch" : c.label}</span>
+                    </div>
+                  {/each}
+                </div>
+                <p class="muted" style="margin:0.5rem 0 0">Processing time {duration(bs.processSec)}</p>
+              {/if}
+              {#if bs.warning}<p class="warn">{bs.warning}</p>{/if}
+            {:else if project.batchError}
+              <p class="err">{project.batchError}</p>
+            {:else if engine.busy}
+              <p class="muted">Shown when the running job has finished.</p>
             {:else}
-              <span class="mono">{b}</span>
+              <p class="muted">Reading the batch QC table…</p>
             {/if}
-            {#if b === project.batch}<span class="ok">selected</span>{/if}
-          </li>
-        {/each}
-      </ul>
+          </div>
+        {/if}
+      </div>
       {#if unfinished.length}
         <div class="row" style="margin-top:0.6rem">
           <button class="danger" onclick={cleanBatches} disabled={!toDelete.length || projectLocked()}
@@ -158,6 +203,17 @@
   .stat { margin: 0; padding: 0.75rem 0.9rem; }
   .stat .value { font-size: 1.6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
   .stat.flagged .value { color: var(--warn); }
-  .recent, .batches { margin: 0; padding-left: 1.1rem; }
-  .batches li { display: flex; gap: 0.8rem; padding: 0.15rem 0; }
+  .caption { margin: 0 0 0.4rem; font-size: 0.9em; }
+  .recent { margin: 0; padding-left: 1.1rem; }
+  .batches { margin: 0; padding: 0; list-style: none; }
+  .batches li { display: flex; gap: 0.8rem; align-items: center; padding: 0.15rem 0; }
+  .pick, .del { display: flex; gap: 0.4rem; align-items: center; cursor: pointer; }
+  .batchwrap { display: flex; gap: 1.5rem; flex-wrap: wrap; align-items: flex-start; }
+  .batchwrap > .batches { flex: 0 1 auto; min-width: 14rem; }
+  .bsum { flex: 1 1 24rem; border-left: 1px solid var(--border); padding-left: 1.2rem; }
+  .bsum h3 { font-size: 1rem; }
+  .minigrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 0.3rem 1rem; }
+  .mini { display: flex; gap: 0.5rem; align-items: baseline; }
+  .mini .value { font-weight: 600; font-variant-numeric: tabular-nums; min-width: 2.5rem; text-align: right; }
+  .mini.flagged .value { color: var(--warn); }
 </style>

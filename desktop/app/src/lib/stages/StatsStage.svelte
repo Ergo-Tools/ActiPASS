@@ -21,7 +21,6 @@
   let running = $derived(engine.busy === "stats.run");
   let otherJob = $derived(!!engine.busy && !running);
   let scope = $state<"all" | "batch">("all");
-  let chosenBatch = $state("");
   let epoch = $state<"No" | "1s" | "10s" | "60s">("No");
   let result = $state<StatsResult | null>(null);
   let error = $state("");
@@ -32,10 +31,8 @@
     if ((result || error) && resultCard) resultCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
   });
 
+  // the batch is the one selected everywhere (top bar, Project, Quality check): project.batch
   let batches = $derived(project.info?.batches ?? []);
-  $effect(() => {
-    if (!batches.includes(chosenBatch)) chosenBatch = project.batch || batches[batches.length - 1] || "";
-  });
 
   // personal data table (setting "Use personal data"): the project's last file, or a new choice
   let persOn = $derived(!!s?.PERSDATA);
@@ -52,7 +49,7 @@
     !settingsProjectDir() ? "Open a project (Project)." :
     !project.info?.hasMasterQC ? "This project has no processed data yet: run a batch first (Process)." :
     s?.EVALV ? "Actipass is running in evaluation mode: statistics generation is disabled." :
-    scope === "batch" && !chosenBatch ? "Choose a batch." :
+    scope === "batch" && !project.batch ? "Choose a batch." :
     persOn && !persFile ? "\"Use personal data\" is on (Settings > Statistics options): choose the personal data file." : "");
 
   async function run() {
@@ -61,7 +58,7 @@
     try {
       result = await runJob<StatsResult>("stats.run", {
         projectDir: settingsProjectDir(),
-        batch: scope === "batch" ? chosenBatch : "",
+        batch: scope === "batch" ? project.batch : "",
         epochCSV: epoch,
         ...(persOn ? { persFile } : {}),
       });
@@ -89,7 +86,7 @@
       <label><input type="radio" bind:group={scope} value="all" disabled={!!engine.busy} /> All batches of the project</label>
       <label class="row">
         <input type="radio" bind:group={scope} value="batch" disabled={!!engine.busy || !batches.length} /> Selected batch only
-        <select bind:value={chosenBatch} disabled={!!engine.busy || scope !== "batch"}>
+        <select bind:value={project.batch} disabled={!!engine.busy || scope !== "batch"}>
           {#each batches as b}<option value={b}>{b}</option>{/each}
         </select>
       </label>

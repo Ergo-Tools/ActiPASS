@@ -8,7 +8,7 @@
   // SPDX-License-Identifier: GPL-3.0-or-later
   import HelpLink from "../components/HelpLink.svelte";
   import { manual } from "../help";
-  import { tick } from "svelte";
+  import { tick, untrack } from "svelte";
   import { invoke, convertFileSrc } from "@tauri-apps/api/core";
   import { revealItemInDir } from "@tauri-apps/plugin-opener";
   import { ask } from "@tauri-apps/plugin-dialog";
@@ -42,6 +42,15 @@
     if (qc.projectDir !== dir || qc.source !== sourceChoice || (!qc.table && !qc.error)) loadQc(dir, sourceChoice);
   });
 
+  // the batch shown follows the batch selected everywhere (top bar, Project, Statistics);
+  // the master QC table stays shown until a batch is chosen here
+  $effect(() => {
+    const b = project.batch;
+    untrack(() => {
+      if (sourceChoice !== "" && b && b !== sourceChoice) { search = ""; qc.selected = ""; sourceChoice = b; }
+    });
+  });
+
   async function changeSource(next: string) {
     if (pendingCount() && qc.source === "" && next !== "") {
       const save = await ask(`QC_Status of ${pendingCount()} subject(s) changed. Save the changes to the master QC table?`,
@@ -52,6 +61,7 @@
     search = "";
     qc.selected = "";
     sourceChoice = next;
+    if (next !== "") project.batch = next; // a batch chosen here is selected everywhere
   }
 
   const status = (r: (string | null)[]) => qc.pending[r[iId] ?? ""] ?? r[iSt];

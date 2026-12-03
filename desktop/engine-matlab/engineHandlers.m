@@ -14,6 +14,7 @@ function h = engineHandlers()
 h = containers.Map('KeyType', 'char', 'ValueType', 'any');
 h('project.open')    = @cmd_project_open;
 h('project.cleanBatches') = @cmd_project_clean;
+h('project.batchSummary') = @cmd_project_batch;
 h('qc.table')        = @(p, c) cmd_qc(p, c, "table");
 h('qc.setStatus')    = @(p, c) cmd_qc(p, c, "setStatus");
 for t = ["longFormat", "export1s", "diaryQC", "mergeSleep", "sitToStand", "clinicalSts", "wbv"]

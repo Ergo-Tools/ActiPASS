@@ -218,6 +218,17 @@ Result:
 | `masterFilePaths` | The master QC table has a `FilePath` column (older projects do not). |
 | `warnings` | E.g. the master QC table cannot be read. |
 
+### `project.batchSummary`
+
+Read-only QC counts of one batch, from its batch QC table (`BatchOut/<batch>/Actipass_BatchQC.csv`): what
+the batch produced (QC_Status changes are saved to the master QC table only).
+
+Params: `dir` (required), `batch` (required; a folder name in `BatchOut`).
+
+Result: `batch`, `file`, `exists` (false: no batch QC table, all counts 0), `summary` (the counts of
+`project.open`'s `summary`, for this batch), `processSec` (sum of `ProcessTime(s)`), `warning` (e.g. the
+table cannot be read; `""` otherwise).
+
 ### `project.cleanBatches`
 
 Permanently deletes unfinished or empty batch folders (folders in `BatchOut` that are not a batch of
