@@ -1,5 +1,19 @@
 # Actipass desktop app: change log
 
+## 2026.12.2-alpha (2026-12-03)
+
+Released together with the classic Actipass app 2026.12.2.
+
+Changes:
+1. One batch selection for the whole app, as the classic GUI's batch dropdown: the batch chosen in the top bar,
+   in the Project page's Batches card, for "Selected batch only" on Statistics or as a batch table on Quality
+   check is the same everywhere (Quality check keeps the master QC table until a batch is chosen there).
+2. Project page: the Batches card shows the QC counts of the selected batch from its batch QC table (files,
+   manual QC suggested, flags, processing time) next to the project's counts. New engine method
+   `project.batchSummary`.
+3. Settings help: Lying algorithm describes algA/algB and cites the validation paper; Stat domains says that
+   diary time in bed (Bed, bedtime, Night) can be a domain.
+
 ## 2026.12.1-alpha (2026-12-01)
 
 Released together with the classic Actipass app 2026.12.1.
@@ -10,12 +24,6 @@ Changes:
    chosen. See the classic app's ChangeLog.txt for a comparison with FFT.
 2. The cadence algorithms Wavelet1 and Wavelet2 are shown as "(experimental)" and the checks warn when one is
    chosen (they miss the cadence in about a quarter of the walking; see the classic app's ChangeLog.txt).
-3. One batch selection for the whole app, as the classic GUI's batch dropdown: the batch chosen in the top bar,
-   in the Project page's Batches card, for "Selected batch only" on Statistics or as a batch table on Quality
-   check is the same everywhere (Quality check keeps the master QC table until a batch is chosen there).
-4. Project page: the Batches card shows the QC counts of the selected batch from its batch QC table (files,
-   manual QC suggested, flags, processing time) next to the project's counts. New engine method
-   `project.batchSummary`.
 
 ## 2026.11.7-alpha (2026-11-27)
 

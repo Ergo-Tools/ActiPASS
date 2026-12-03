@@ -1,3 +1,19 @@
+Actipass Version 2026.12.2 (2026-12-03)
+#############################################
+
+Changes:
+1. No change in processing or statistics results.
+2. algorithms/lyingAlgA.m: header comment names the function correctly (it cites, as lyingAlgB.m, the
+   validation paper Hettiarachchi et al. 2021, Sensors 21(3):904, doi: 10.3390/s21030904).
+3. Documentation (wiki): diary time in bed ("Bed", "bedtime", "Night") can be a stat domain like other diary
+   events (e.g. "Work Leisure Night"); then it is not counted as leisure (setting DBedAsLeis). This was already
+   supported (stats/genDlyTable.m).
+4. Actipass desktop app 2026.12.2-alpha (desktop/): one batch selection for the whole app, the QC counts of the
+   selected batch on the Project page (new engine method project.batchSummary, desktop/protocol/README.md), and
+   clearer settings help for Lying algorithm and Stat domains (see desktop/CHANGELOG.md).
+5. Actipass CLI 2026.12.2 (cli/): version only.
+
+
 Actipass Version 2026.12.1 (2026-12-01)
 #############################################
 

@@ -1,5 +1,5 @@
 function Akt = lyingAlgA(AccFilt,VrefThigh,Akt,Fs)
-% lyingAlgB find Lie periods using thigh rotation during Sit/Lie bouts
+% lyingAlgA find Lie periods using thigh rotation during Sit/Lie bouts
 
 % Based ON
 % Validity of a Non-Proprietary Algorithm for Identifying Lying Down Using Raw Data from Thigh-Worn Triaxial Accelerometers
