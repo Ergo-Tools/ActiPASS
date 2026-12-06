@@ -198,6 +198,11 @@ dlyTable.DayType(offDays)="DayOff";
 dlyTable.DayType(sickDays)="Sick";
 
 %find consecutive no-sleep-interval cases
+% days without bedtime detection (BEDTIME off or failed: NumPrimaryBDs is NaN) have no sleep data, not
+% "no sleep": not flagged (metadata of files processed before 2026.12.4 flagged them)
+if ismember("NumPrimaryBDs",qcMeta.Properties.VariableNames)
+    qcMeta.NoSleepInt(isnan(qcMeta.NumPrimaryBDs))=false;
+end
 consecNoSlp=movsum(qcMeta.NoSleepInt,2);
 if height(dlyTable)>1
     consecNoSlp(1)=consecNoSlp(2);

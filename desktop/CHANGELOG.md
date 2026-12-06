@@ -1,5 +1,13 @@
 # Actipass desktop app: change log
 
+## 2026.12.4-alpha (in progress)
+
+Released together with the classic Actipass app 2026.12.4.
+
+Changes:
+1. Fixed (engine, shared with the classic app): with bedtime detection or the sleep algorithm off, the
+   statistics marked all days after the first valid day NotOK (no sleep interval). See ChangeLog.txt.
+
 ## 2026.12.3-alpha (2026-12-06)
 
 Released together with the classic Actipass app 2026.12.3.

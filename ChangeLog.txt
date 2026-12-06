@@ -2,7 +2,14 @@ Actipass Version 2026.12.4 (in progress)
 #############################################
 
 Changes:
-1. No change in the classic app and the desktop app.
+1. Fixed: with the bedtime setting "off" (or when bedtime detection fails) or the sleep algorithm "off",
+   every valid day was flagged as "no sleep interval" (daily flag NoSleepInt), so the statistics marked
+   all days after the first valid day NotOK (Day_QC; e.g. "No valid data for ProPASS table"). Sleep was not
+   detected at all, which is not "no sleep". Processing sets NoSleepInt only when bedtime
+   detection worked and a sleep algorithm is on (as the QC flag NotEnoughSI), and the statistics
+   (stats/genDlyTable.m) ignore it on days without bedtime detection, so projects processed before this
+   version need no reprocessing for that case (with bedtime on but the sleep algorithm off, reprocess them).
+   Results with bedtime and sleep detection on do not change.
 2. Actipass CLI 2026.12.4 (cli/): the daily table (<ID>_dailyact.xlsx) adds, as in the app's daily QC table, Start,
    End, TotalDur, ValidDur and Day_QC (daily QC status as in the stats) after Date, and after the activity
    minutes (unchanged) Steps, avgCadence, nRises, SlowWalk, FastWalk, SitLie, SleepInt, TimeInBed (durations
