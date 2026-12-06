@@ -1,6 +1,6 @@
 # Actipass desktop app: change log
 
-## 2026.12.4-alpha (in progress)
+## 2026.12.4-alpha (2026-12-06)
 
 Released together with the classic Actipass app 2026.12.4.
 

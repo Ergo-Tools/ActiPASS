@@ -1,4 +1,4 @@
-Actipass Version 2026.12.4 (in progress)
+Actipass Version 2026.12.4 (2026-12-06)
 #############################################
 
 Changes:
