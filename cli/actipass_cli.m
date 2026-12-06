@@ -101,7 +101,7 @@ arguments
 end
 
 %% intialize actipass_cli
-version="2026.12.3"; % actipass_cli version string
+version="2026.12.4"; % actipass_cli version string
 exitcode=0; % legacy decimal return code (deprecated)
 status=0;   % exit status (process exit code when deployed)
 
@@ -384,9 +384,11 @@ try
     VrefThigh=VrefThighDef;
     % reference position and method as a string per day
     refPosStr=strings(numDays,1);
-    % daily durations (h) for the outlier flags (as the daily table of the Actipass GUI)
-    dly=table('Size',[numDays,6],'VariableTypes',repmat("double",1,6), ...
-        'VariableNames',["validDur","timeWalk","timeOther","timeStair","timeSI","nSec"]);
+    % daily values: durations (h) for the outlier flags, steps etc. (as the daily table of the Actipass GUI)
+    dlyN=["validDur","timeWalk","timeOther","timeStair","timeSI","timeBed","nSec", ...
+        "Steps","avgCadence","nRises","timeSlowWalk","timeFastWalk"];
+    dly=table('Size',[numDays,numel(dlyN)],'VariableTypes',repmat("double",size(dlyN)),'VariableNames',dlyN);
+    thighRefStr=strings(numDays,1); % thigh reference position per day (degrees)
     % options of thighRefPosition (diaryRefFile is set per day)
     refOpts=struct('Settings',Settings,'ParamsAP',ParamsAP,'Fs',Fs,'QCData',QCData, ...
         'statusQC',statusQC,'RefTs',diaryEntry.RefTs,'diaryRefFile',"");
@@ -412,6 +414,7 @@ try
         end
         if refErr, QC.RefPos_Errs="Yes"; end
         if refWarn, QC.RefPos_Warnings="Yes"; end
+        thighRefStr(itrDay)=string(sprintf('%.2f %.2f %.2f',VrefThigh*180/pi));
 
         % activity detection
         [Akt,Tid,~,Std2Sec] = ActivityDetect(dataTH.AXES(dayIdx,2:4),Fs,dataTH.AXES(dayIdx,1),VrefThigh,ParamsAP);
@@ -454,6 +457,12 @@ try
         dly.timeWalk(itrDay)=round(sum(Akt==5)/3600,4);
         dly.timeOther(itrDay)=round(sum(Akt==9)/3600,4);
         dly.timeStair(itrDay)=round(sum(Akt==7)/3600,4);
+        % steps, cadence, slow/fast walking and rises (as daySummary of the Actipass GUI)
+        dly.Steps(itrDay)=round(sum(Fstep(Akt==4|Akt==5|Akt==6|Akt==7)));
+        dly.avgCadence(itrDay)=fillmissing(round(mean(Fstep(Akt==5|Akt==6|Akt==7))*60),'constant',0);
+        dly.timeSlowWalk(itrDay)=round(sum(Fstep<ParamsAP.Threshold_slowfastwalk/60 & Akt==5)/3600,4);
+        dly.timeFastWalk(itrDay)=round(sum(Fstep>=ParamsAP.Threshold_slowfastwalk/60 & Akt==5)/3600,4);
+        dly.nRises(itrDay)=sum(diff(Akt==1 | Akt==2)==-1);
 
         % aggregate the per-second vectors
         actFull=[actFull,Akt]; %#ok<AGROW>
@@ -495,6 +504,7 @@ try
         indsAktDay=find(floor(timeFull)==dataDays(itrDay));
         [evntMeta,eventsVis] = cli_diary_events(itrDay==1,diaryEntry,refPosStr(itrDay),evntMeta,eventsVis,indsAktDay,timeFull);
         dly.timeSI(itrDay)=round(sum(SI_full(indsAktDay))/3600,4);
+        dly.timeBed(itrDay)=round(sum(BD_full(indsAktDay))/3600,4);
     end
     % warn about diary times that are not used as given (not on a whole second, or no processed data)
     if cli_diary_tick_warnings(diaryEntry,timeFull,[mtStart,mtEnd])
@@ -503,15 +513,22 @@ try
 
     % daily outlier flags (as the Actipass GUI)
     validDays=dly.validDur>=Settings.minValidDur;
-    if any(validDays & dly.timeWalk < Settings.minWlkDur/3600), QC.NoWalking="Yes"; end
-    if any(validDays & dly.timeOther > Settings.maxOtherDur/60), QC.TooMuchOther="Yes"; end
-    if any(validDays & dly.timeStair > Settings.maxStairDur/60), QC.TooMuchStair="Yes"; end
-    if all(~validDays), QC.NotEnoughWear="Yes"; end
+    NoWlk=validDays & dly.timeWalk < Settings.minWlkDur/3600;
+    TooMuchOther=validDays & dly.timeOther > Settings.maxOtherDur/60;
+    TooMuchStair=validDays & dly.timeStair > Settings.maxStairDur/60;
+    NotEnoughWear=~validDays;
+    % no sleep interval: only when the bedtime and sleep algorithms ran
+    NoSleepInt=false(numDays,1);
     if strcmpi(statusBdTime,"OK") && ~strcmpi(Settings.SLEEPALG,"off")
-        rle_Si=rle(validDays & dly.timeSI==0); % run length encoding of the daily no-sleep-interval flag
-        if any(rle_Si{1}==1 & rle_Si{2}>=2) % two or more days in a row
-            QC.NotEnoughSI="Yes";
-        end
+        NoSleepInt=validDays & dly.timeSI==0;
+    end
+    if any(NoWlk), QC.NoWalking="Yes"; end
+    if any(TooMuchOther), QC.TooMuchOther="Yes"; end
+    if any(TooMuchStair), QC.TooMuchStair="Yes"; end
+    if all(NotEnoughWear), QC.NotEnoughWear="Yes"; end
+    rle_Si=rle(NoSleepInt); % run length encoding of the daily no-sleep-interval flag
+    if any(rle_Si{1}==1 & rle_Si{2}>=2) % two or more days in a row
+        QC.NotEnoughSI="Yes";
     end
     if QC.NoWalking=="Yes" || QC.TooMuchOther=="Yes"
         warning('Possible misclassification (no walking or too much other activity)');
@@ -535,6 +552,24 @@ try
     histMatrix = round(histcounts2(timeFull,actFull,histEdgesT,histEdgesAkt)/60,2);
     Date=string(datetime(histEdgesT(1:end-1)','ConvertFrom','datenum'),'yyyy-MM-dd');
     histMatT=[table(Date),array2table(histMatrix,'VariableNames',actvtTxts)];
+
+    % daily table: activity minutes, then day info, steps, sleep, reference position and daily QC flags
+    % (durations in minutes; the rest as in the daily QC table of the Actipass GUI)
+    Start=strings(numDays,1); End=strings(numDays,1);
+    for itrDay=1:numDays
+        tDay=timeFull(floor(timeFull)==dataDays(itrDay));
+        Start(itrDay)=string(datestr(tDay(1),31));
+        End(itrDay)=string(datestr(tDay(end),31));
+    end
+    toMin=@(h) round(h*60,2);
+    dailyT=[histMatT, table(Start,End, toMin(dly.nSec/3600), toMin(dly.nSec/3600)-histMatrix(:,1), dly.Steps, dly.avgCadence, ...
+        dly.nRises, toMin(dly.timeSlowWalk), toMin(dly.timeFastWalk), ...
+        sum(histMatrix(:,matches(actvtTxts,["Lie","Sit","SlpIBD","LieStill"])),2), ...
+        toMin(dly.timeSI), toMin(dly.timeBed), thighRefStr, refPosStr, ...
+        NoWlk, TooMuchOther, TooMuchStair, NotEnoughWear, NoSleepInt, ...
+        'VariableNames',["Start","End","TotalDur","ValidDur","Steps","avgCadence","nRises","SlowWalk", ...
+        "FastWalk","SitLie","SleepInt","TimeInBed","thighRef","refPosInfo", ...
+        "NoWlk","TooMuchOther","TooMuchStair","NotEnoughWear","NoSleepInt"])];
 
     % per-second events vector from evntMeta.StartTs
     if length(evntMeta.StartTs)>=2
@@ -560,7 +595,7 @@ try
     if strcmpi(options.daily,"on")
         out_file2=fullfile(outDir,subjectID+"_dailyact.xlsx");
         fprintf('%s Now exporting daily activity times to file: %s ....\n',string(datetime,"HH:mm:ss.SSS"),out_file2);
-        writetable(histMatT,out_file2);
+        writetable(dailyT,out_file2);
     end
 
     % weekly activity figures

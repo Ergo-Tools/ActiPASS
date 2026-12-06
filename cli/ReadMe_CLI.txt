@@ -1,4 +1,4 @@
-Actipass CLI version 2026.12.3
+Actipass CLI version 2026.12.4
 
 WARNING:
 Use the CLI version only to quickly preview accelerometer files or to give participant feedback.
@@ -71,7 +71,7 @@ actipass_cli.exe "file_in" out "file_or_folder_out" ID "ID" diary "file_diary" c
    ID:      optional participant ID. Default: the file name of file_in
    diary:   optional Actipass formatted diary (Excel, .xlsx or .xls)
    cal:     optional calibration file (CSV or Excel, see Execution settings)
-   daily:   optional. Default "on". "off" disables the daily activity table
+   daily:   optional. Default "on". "off" disables the daily table (activities, steps, sleep, daily QC flags)
    vis:     optional. Default "on". "off" disables the quality-check figures
    qc:      optional. Default "on". "off" disables the QC file (<ID>_actipass_QC.csv)
    loc:     optional device location on the thigh, for every device brand: "front" (default), "right"
@@ -121,6 +121,20 @@ Exit status (the process exit code of actipass_cli.exe, e.g. %ERRORLEVEL% or $LA
 4  no data to analyse (e.g. less than a day of data after trimming)
 5  unhandled exception
 Exit status 0 and 1 mean that results were written; 2 and higher mean no results.
+
+Daily table (<ID>_dailyact.xlsx, one row per calendar day):
+Date and the minutes of each activity (NW, Lie, Sit, Stand, Move, Walk, Run, Stair, Cycle, Other, SlpIBD,
+LieStill), followed by (durations in minutes, names as in the daily QC table of the Actipass app):
+Start, End     first and last second of the day
+TotalDur       data time of the day; ValidDur: TotalDur without non-wear (NW)
+Steps          number of steps; avgCadence: mean cadence (steps/min) of walking, running and stairs
+nRises         number of rises from sitting or lying
+SlowWalk, FastWalk  walking below / at or above the slow/fast walking threshold (Threshold_slowfastwalk)
+SitLie         all sitting and lying (Lie, Sit, SlpIBD and LieStill)
+SleepInt, TimeInBed  sleep interval and time in bed
+thighRef       thigh reference position (degrees); refPosInfo: its method and angles
+NoWlk, TooMuchOther, TooMuchStair, NotEnoughWear, NoSleepInt  the daily QC flags behind the QC file's
+               NoWalking, TooMuchOther, TooMuchStair, NotEnoughWear and NotEnoughSI (TRUE = flagged)
 
 QC file (<ID>_actipass_QC.csv, one row):
 The same columns as the QC table of the Actipass app (thigh accelerometer only), e.g. QC_Status
