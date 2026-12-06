@@ -553,7 +553,7 @@ try
     Date=string(datetime(histEdgesT(1:end-1)','ConvertFrom','datenum'),'yyyy-MM-dd');
     histMatT=[table(Date),array2table(histMatrix,'VariableNames',actvtTxts)];
 
-    % daily table: activity minutes, then day info, steps, sleep, reference position and daily QC flags
+    % daily table: date and day info, activity minutes, then steps, sleep, reference position and daily QC flags
     % (durations in minutes; the rest as in the daily QC table of the Actipass GUI)
     Start=strings(numDays,1); End=strings(numDays,1);
     for itrDay=1:numDays
@@ -570,6 +570,7 @@ try
         'VariableNames',["Start","End","TotalDur","ValidDur","Steps","avgCadence","nRises","SlowWalk", ...
         "FastWalk","SitLie","SleepInt","TimeInBed","thighRef","refPosInfo", ...
         "NoWlk","TooMuchOther","TooMuchStair","NotEnoughWear","NoSleepInt"])];
+    dailyT=movevars(dailyT,["Start","End","TotalDur","ValidDur"],'After',"Date"); % day info first
 
     % per-second events vector from evntMeta.StartTs
     if length(evntMeta.StartTs)>=2

@@ -123,10 +123,10 @@ Exit status (the process exit code of actipass_cli.exe, e.g. %ERRORLEVEL% or $LA
 Exit status 0 and 1 mean that results were written; 2 and higher mean no results.
 
 Daily table (<ID>_dailyact.xlsx, one row per calendar day):
-Date and the minutes of each activity (NW, Lie, Sit, Stand, Move, Walk, Run, Stair, Cycle, Other, SlpIBD,
-LieStill), followed by (durations in minutes, names as in the daily QC table of the Actipass app):
+Date, then (durations in minutes, names as in the daily QC table of the Actipass app):
 Start, End     first and last second of the day
 TotalDur       data time of the day; ValidDur: TotalDur without non-wear (NW)
+the minutes of each activity (NW, Lie, Sit, Stand, Move, Walk, Run, Stair, Cycle, Other, SlpIBD, LieStill)
 Steps          number of steps; avgCadence: mean cadence (steps/min) of walking, running and stairs
 nRises         number of rises from sitting or lying
 SlowWalk, FastWalk  walking below / at or above the slow/fast walking threshold (Threshold_slowfastwalk)

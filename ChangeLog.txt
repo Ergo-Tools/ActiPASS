@@ -3,10 +3,10 @@ Actipass Version 2026.12.4 (in progress)
 
 Changes:
 1. No change in the classic app and the desktop app.
-2. Actipass CLI 2026.12.4 (cli/): the daily table (<ID>_dailyact.xlsx) keeps its activity minutes and adds, as in
-   the app's daily QC table: Start, End, TotalDur, ValidDur, Steps, avgCadence, nRises, SlowWalk, FastWalk,
-   SitLie, SleepInt, TimeInBed (durations in minutes), thighRef, refPosInfo and the daily QC flags NoWlk,
-   TooMuchOther, TooMuchStair, NotEnoughWear and NoSleepInt.
+2. Actipass CLI 2026.12.4 (cli/): the daily table (<ID>_dailyact.xlsx) adds, as in the app's daily QC table, Start,
+   End, TotalDur and ValidDur after Date, and after the activity minutes (unchanged) Steps, avgCadence, nRises,
+   SlowWalk, FastWalk, SitLie, SleepInt, TimeInBed (durations in minutes), thighRef, refPosInfo and the daily
+   QC flags NoWlk, TooMuchOther, TooMuchStair, NotEnoughWear and NoSleepInt.
 
 
 
