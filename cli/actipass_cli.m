@@ -385,7 +385,7 @@ try
     % reference position and method as a string per day
     refPosStr=strings(numDays,1);
     % daily values: durations (h) for the outlier flags, steps etc. (as the daily table of the Actipass GUI)
-    dlyN=["validDur","timeWalk","timeOther","timeStair","timeSI","timeBed","nSec", ...
+    dlyN=["validDur","timeWalk","timeOther","timeStair","timeSI","timeBed","awakeMin","nSec", ...
         "Steps","avgCadence","nRises","timeSlowWalk","timeFastWalk"];
     dly=table('Size',[numDays,numel(dlyN)],'VariableTypes',repmat("double",size(dlyN)),'VariableNames',dlyN);
     thighRefStr=strings(numDays,1); % thigh reference position per day (degrees)
@@ -505,6 +505,8 @@ try
         [evntMeta,eventsVis] = cli_diary_events(itrDay==1,diaryEntry,refPosStr(itrDay),evntMeta,eventsVis,indsAktDay,timeFull);
         dly.timeSI(itrDay)=round(sum(SI_full(indsAktDay))/3600,4);
         dly.timeBed(itrDay)=round(sum(BD_full(indsAktDay))/3600,4);
+        % worn time outside sleep intervals (minutes; "Awake" of the Actipass stats)
+        dly.awakeMin(itrDay)=round(sum(actFull(indsAktDay)~=0 & ~SI_full(indsAktDay))/60,2);
     end
     % warn about diary times that are not used as given (not on a whole second, or no processed data)
     if cli_diary_tick_warnings(diaryEntry,timeFull,[mtStart,mtEnd])
@@ -562,15 +564,24 @@ try
         End(itrDay)=string(datestr(tDay(end),31));
     end
     toMin=@(h) round(h*60,2);
-    dailyT=[histMatT, table(Start,End, toMin(dly.nSec/3600), toMin(dly.nSec/3600)-histMatrix(:,1), dly.Steps, dly.avgCadence, ...
+    ValidDur=toMin(dly.nSec/3600)-histMatrix(:,1); % minutes without non-wear
+
+    % daily QC status as Day_QC of the Actipass stats (genDlyTable; no calf in the CLI)
+    consecNoSlp=movsum(NoSleepInt,2); % no sleep interval on this day and the day before
+    if numDays>1, consecNoSlp(1)=consecNoSlp(2); end
+    Day_QC=repmat("OK",numDays,1);
+    Day_QC(TooMuchOther | TooMuchStair | NoWlk | QC.Sensor_Errs=="Yes")="Check";
+    Day_QC(ValidDur < Settings.minValidDur*60 | (NoWlk & TooMuchOther) | consecNoSlp>1 | dly.awakeMin==0)="NotOK";
+
+    dailyT=[histMatT, table(Start,End, toMin(dly.nSec/3600), ValidDur, Day_QC, dly.Steps, dly.avgCadence, ...
         dly.nRises, toMin(dly.timeSlowWalk), toMin(dly.timeFastWalk), ...
         sum(histMatrix(:,matches(actvtTxts,["Lie","Sit","SlpIBD","LieStill"])),2), ...
         toMin(dly.timeSI), toMin(dly.timeBed), thighRefStr, refPosStr, ...
         NoWlk, TooMuchOther, TooMuchStair, NotEnoughWear, NoSleepInt, ...
-        'VariableNames',["Start","End","TotalDur","ValidDur","Steps","avgCadence","nRises","SlowWalk", ...
+        'VariableNames',["Start","End","TotalDur","ValidDur","Day_QC","Steps","avgCadence","nRises","SlowWalk", ...
         "FastWalk","SitLie","SleepInt","TimeInBed","thighRef","refPosInfo", ...
         "NoWlk","TooMuchOther","TooMuchStair","NotEnoughWear","NoSleepInt"])];
-    dailyT=movevars(dailyT,["Start","End","TotalDur","ValidDur"],'After',"Date"); % day info first
+    dailyT=movevars(dailyT,["Start","End","TotalDur","ValidDur","Day_QC"],'After',"Date"); % day info first
 
     % per-second events vector from evntMeta.StartTs
     if length(evntMeta.StartTs)>=2

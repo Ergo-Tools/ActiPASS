@@ -126,6 +126,10 @@ Daily table (<ID>_dailyact.xlsx, one row per calendar day):
 Date, then (durations in minutes, names as in the daily QC table of the Actipass app):
 Start, End     first and last second of the day
 TotalDur       data time of the day; ValidDur: TotalDur without non-wear (NW)
+Day_QC         daily QC status as in the Actipass stats: NotOK (ValidDur below the minimum valid wear
+               time, no walking together with too much other activity, no sleep interval on this and the
+               previous day, or no awake time), Check (no walking, too much other activity or stairs, or a
+               sensor error) or OK
 the minutes of each activity (NW, Lie, Sit, Stand, Move, Walk, Run, Stair, Cycle, Other, SlpIBD, LieStill)
 Steps          number of steps; avgCadence: mean cadence (steps/min) of walking, running and stairs
 nRises         number of rises from sitting or lying
