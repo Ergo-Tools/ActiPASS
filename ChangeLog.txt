@@ -32,6 +32,12 @@ Changes:
    - in tests on Axivity CWA/WAV, ActivPAL and ActiGraph files 99.98% of the seconds have the same
      activity as with the previous version; WAV files can be trimmed more at the end (temperature).
 5. Actipass desktop app 2026.12.3-alpha (desktop/): no change (see desktop/CHANGELOG.md).
+6. main/Actipass_example_workflow.m now processes an Axivity CWA file and lists the files it needs. Fixed:
+   repeated or decreasing timestamps stopped the resampling (now toActipassFrame and resampleAcc); a first or
+   last day with less than 30 s of data could stop it with an error; a failed orientation check replaced the
+   data. It now uses the temperature for non-wear, the lying algorithm of the LIEALG setting, and finds
+   cadence and the run/walk filtering as the app does: in a test file all seconds have the same activity and
+   cadence as the CLI. The output CSV has Time, Activity and Cadence.
 
 
 
