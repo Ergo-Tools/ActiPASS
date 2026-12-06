@@ -7,6 +7,8 @@ Released together with the classic Actipass app 2026.12.4.
 Changes:
 1. Fixed (engine, shared with the classic app): with bedtime detection or the sleep algorithm off, the
    statistics marked all days after the first valid day NotOK (no sleep interval). See ChangeLog.txt.
+2. Values that were not detected (bedtime, sleep interval, sleep, LieStill, kneeling without calf data) are
+   empty (NaN) instead of 0 in the daily QC table and the statistics.
 
 ## 2026.12.3-alpha (2026-12-06)
 

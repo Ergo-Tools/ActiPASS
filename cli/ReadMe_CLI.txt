@@ -135,7 +135,9 @@ Steps          number of steps; avgCadence: mean cadence (steps/min) of walking,
 nRises         number of rises from sitting or lying
 SlowWalk, FastWalk  walking below / at or above the slow/fast walking threshold (Threshold_slowfastwalk)
 SitLie         all sitting and lying (Lie, Sit, SlpIBD and LieStill)
-SleepInt, TimeInBed  sleep interval and time in bed
+SleepInt, TimeInBed  sleep interval and time in bed (empty when not detected: bedtime detection off or
+               failed, or sleep algorithm off; then SlpIBD and LieStill are empty too, and LieStill is empty
+               unless the sleep algorithm is InOut-Bed)
 thighRef       thigh reference position (degrees); refPosInfo: its method and angles
 NoWlk, TooMuchOther, TooMuchStair, NotEnoughWear, NoSleepInt  the daily QC flags behind the QC file's
                NoWalking, TooMuchOther, TooMuchStair, NotEnoughWear and NotEnoughSI (TRUE = flagged)

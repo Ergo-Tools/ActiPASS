@@ -10,11 +10,20 @@ Changes:
    (stats/genDlyTable.m) ignore it on days without bedtime detection, so projects processed before this
    version need no reprocessing for that case (with bedtime on but the sleep algorithm off, reprocess them).
    Results with bedtime and sleep detection on do not change.
-2. Actipass CLI 2026.12.4 (cli/): the daily table (<ID>_dailyact.xlsx) adds, as in the app's daily QC table, Start,
+2. Values that were not detected are empty (NaN), not 0 (processing; stats/genStats.m, stats/genVariables.m, library/findDistributions.m):
+   - daily QC table (DailyActivity.csv, Actipass_Daily_LongFormat_QCFile): timeBed when bedtime detection is
+     off or failed; timeSI and timeSlpInBD also when the sleep algorithm is off; timeLieStill unless the sleep
+     algorithm is InOut-Bed; timeKneel and AngleCalfWalk without calf data.
+   - statistics (daily, ProPASS wide and events tables): Bedtime, and SleepInterval, SlpIntNW, Sleep,
+     SleepInBed, Awake, AwakeNW and LieStill in the same cases (the metadata file now records what was
+     detected). Projects must be reprocessed for this.
+   - The QC distribution figures leave such values out.
+3. Actipass CLI 2026.12.4 (cli/): the daily table (<ID>_dailyact.xlsx) adds, as in the app's daily QC table, Start,
    End, TotalDur, ValidDur and Day_QC (daily QC status as in the stats) after Date, and after the activity
    minutes (unchanged) Steps, avgCadence, nRises, SlowWalk, FastWalk, SitLie, SleepInt, TimeInBed (durations
    in minutes), thighRef, refPosInfo and the daily QC flags NoWlk, TooMuchOther, TooMuchStair, NotEnoughWear
-   and NoSleepInt.
+   and NoSleepInt. Values that were not detected are empty (as in the app). Fixed: the
+   weekly figure was not saved when the bedtime setting is "off".
 
 
 

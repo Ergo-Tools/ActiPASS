@@ -409,6 +409,11 @@ try
 
         % personal data of this ID (height, individual RMR); the defaults when there are none
         [SettingsID,hasPers]=personalSettings(Settings,persT,subjctID);
+        % what bedtime/sleep detection found at all for this ID (metadata since 2026.12.4): variables of what
+        % was not detected are NaN instead of 0 (genVariables)
+        if isfield(metaOBJ,'detected')
+            SettingsID.detected=metaOBJ.detected;
+        end
         % calf on in the stats, but this ID has no calf data (processed without the calf accelerometer, no
         % calf file found, or calf errors): its kneeling variables are NaN (not measured) instead of 0
         SettingsID.noCalfData=false;

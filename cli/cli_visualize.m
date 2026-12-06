@@ -34,7 +34,7 @@ try
         % fill the dataVis cellarray with mode-filtered Akt, SVM and bedtime-sleep data
         visBDSlp=2*BD_full(downSmplPts)+9*SI_full(downSmplPts); % bedtime=2, sleep=11,
     else
-        visBDSlp=zeros(length(downSmplPts),1); % no bedtime/sleep just fill a zero column
+        visBDSlp=zeros(1,length(downSmplPts)); % no bedtime/sleep: zeros (a row, as BD_full; transposed below)
     end
     
     % find the moving mean of ENMO based on figure resolution

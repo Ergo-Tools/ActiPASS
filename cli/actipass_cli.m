@@ -519,9 +519,16 @@ try
     TooMuchOther=validDays & dly.timeOther > Settings.maxOtherDur/60;
     TooMuchStair=validDays & dly.timeStair > Settings.maxStairDur/60;
     NotEnoughWear=~validDays;
-    % no sleep interval: only when the bedtime and sleep algorithms ran
+    % what bedtime/sleep detection found at all (as the Actipass app): values of what was not detected are
+    % NaN in the daily table, not 0
+    bedOK=strcmpi(statusBdTime,"OK");
+    det=struct('Bedtime',bedOK, ...
+        'Sleep',bedOK && (matches(Settings.SLEEPALG,["In-Bed","InOut-Bed"],"IgnoreCase",true) || ...
+        (strcmpi(Settings.SLEEPALG,"diary") && strcmpi(Settings.BEDTIME,"diary"))), ...
+        'LieStill',bedOK && strcmpi(Settings.SLEEPALG,"InOut-Bed"));
+    % no sleep interval: only when sleep was detected at all
     NoSleepInt=false(numDays,1);
-    if strcmpi(statusBdTime,"OK") && ~strcmpi(Settings.SLEEPALG,"off")
+    if det.Sleep
         NoSleepInt=validDays & dly.timeSI==0;
     end
     if any(NoWlk), QC.NoWalking="Yes"; end
@@ -582,6 +589,10 @@ try
         "FastWalk","SitLie","SleepInt","TimeInBed","thighRef","refPosInfo", ...
         "NoWlk","TooMuchOther","TooMuchStair","NotEnoughWear","NoSleepInt"])];
     dailyT=movevars(dailyT,["Start","End","TotalDur","ValidDur","Day_QC"],'After',"Date"); % day info first
+    % not detected: NaN (bedtime off or failed, sleep algorithm off; LieStill only with InOut-Bed)
+    if ~det.Bedtime, dailyT.TimeInBed(:)=NaN; end
+    if ~det.Sleep, dailyT{:,["SleepInt","SlpIBD"]}=NaN; end
+    if ~det.LieStill, dailyT.LieStill(:)=NaN; end
 
     % per-second events vector from evntMeta.StartTs
     if length(evntMeta.StartTs)>=2

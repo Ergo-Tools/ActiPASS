@@ -257,6 +257,20 @@ if isfield(Settings,'noCalfData') && Settings.noCalfData && ismember("Kneel",sta
     end
 end
 
+% bedtime or sleep not detected at all for this participant (Settings.detected from the metadata of
+% actipass_UI_Process: bedtime detection off or failed, sleep algorithm off): those variables are NaN, not 0.
+% Without sleep intervals the awake time is not known either.
+if isfield(Settings,'detected')
+    notDet=strings(0);
+    if ~Settings.detected.Bedtime, notDet=[notDet,"Bedtime"]; end
+    if ~Settings.detected.Sleep, notDet=[notDet,"SleepInterval","SlpIntNW","Sleep","SleepInBed","Awake","AwakeNW"]; end
+    if ~Settings.detected.LieStill, notDet=[notDet,"LieStill"]; end
+    notDet=intersect(notDet,string(statTable.Properties.VariableNames),'stable');
+    for itrN=1:length(notDet)
+        statTable.(notDet(itrN))(itrSeg)=NaN;
+    end
+end
+
 
 end
 

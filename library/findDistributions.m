@@ -35,6 +35,14 @@ try
             end
             
             subjctIDs=masterDlyTbl.ID(masterDlyTbl.totalDur >=23); % only keep the days which are at least 23hrs or longer' % only keep the events which are at least 2hrs or longer'
+            % values that were not detected (NaN, e.g. sleep without bedtime detection) are left out
+            keepVals=~isnan(actT);
+            actT=actT(keepVals);
+            subjctIDs=subjctIDs(keepVals);
+            if isempty(actT)
+                close(distFigG);
+                continue;
+            end
             
             numBins=50;
             [~,histEdges,indxBin] = histcounts(actT,numBins);
