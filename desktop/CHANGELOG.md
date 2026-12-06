@@ -1,5 +1,13 @@
 # Actipass desktop app: change log
 
+## 2026.12.3-alpha (2026-12-06)
+
+Released together with the classic Actipass app 2026.12.3.
+
+Changes:
+1. No change in the app or its results. The engine uses the classic app's code, in which the thigh reference
+   position moved to its own file (algorithms/thighRefPosition.m, shared with Actipass CLI); see ChangeLog.txt.
+
 ## 2026.12.2-alpha (2026-12-03)
 
 Released together with the classic Actipass app 2026.12.2.

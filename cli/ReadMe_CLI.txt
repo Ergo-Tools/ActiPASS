@@ -1,4 +1,4 @@
-Actipass CLI version 2026.12.2
+Actipass CLI version 2026.12.3
 
 WARNING:
 Use the CLI version only to quickly preview accelerometer files or to give participant feedback.
@@ -24,7 +24,7 @@ Licensing:
 
 Supported accelerometer files:
 * Axivity CWA (.cwa) and WAV exported by OmGui (.wav)
-* ActivPAL (.datx, .dat, .npy and CSV)
+* ActivPAL (.datx, .dat and CSV)
 * ActiGraph .gt3x and CSV exported by ActiLife (.csv)
 * SENS motion (.bin, .hex)
 * Movisens (.xml with its binary data)
@@ -36,18 +36,28 @@ Execution settings:
 * mode "ADVANCED" or "CLI" uses the settings and parameters of the Actipass config files
   (%APPDATA%\Actipass\Actipass_UI.conf and AktDetect_UI.conf); change them with the Actipass app.
 * Figures are always the quality-check figures (the Visualizations setting is not used).
+* Settings used as in the Actipass app: thigh reference position (auto1, auto2, diary or default, with the
+  same fallbacks), lying algorithm, non-wear trimming, flips/rotations, cadence algorithm (FFT or Motus;
+  Wavelet1/Wavelet2 are not part of the CLI and FFT is used instead), bedtime and sleep algorithms,
+  calibration method (auto, file or off) and the outlier limits (minimum valid wear time, walking, other
+  activity, stair climbing).
+* Calibration: the option cal gives a calibration file (CSV or Excel as written by the Actipass app) and
+  always selects the method "file"; devices not in the file are auto-calibrated. WAV files are assumed to be
+  calibrated already (no auto-calibration), as in the Actipass app.
+* Not supported: trunk and calf accelerometers, statistics, intensity, ID format/length settings.
 
 Usage via Windows File Explorer:
 In this situation
- a) the daily activity table (<ID>_dailyact.xlsx) and
- b) the quality-check figures (<ID>_QC-1.png, ...)
+ a) the daily activity table (<ID>_dailyact.xlsx),
+ b) the quality-check figures (<ID>_QC-1.png, ...) and
+ c) the QC file (<ID>_actipass_QC.csv)
 are created in the same folder as the source file (<ID> is the file name).
 * Drag and drop a supported accelerometer raw data file onto "actipass_cli.exe"
 * Right click an accelerometer file and "Send to" Actipass CLI
 * Associate supported accelerometer files with "actipass_cli.exe" (right click an accelerometer file and select "Open with")
 
 Syntax for usage via command line:
-actipass_cli.exe "file_in" out "file_or_folder_out" ID "ID" diary "file_diary" daily "on" vis "on" loc "front" mode "PROPASS"
+actipass_cli.exe "file_in" out "file_or_folder_out" ID "ID" diary "file_diary" cal "file_cal" daily "on" vis "on" qc "on" loc "front" mode "PROPASS"
   - arguments:
    file_in: first argument is always the full file path of the accelerometer raw data file
    out:     optional. Output file or folder for the 1 s data:
@@ -60,9 +70,12 @@ actipass_cli.exe "file_in" out "file_or_folder_out" ID "ID" diary "file_diary" d
             The 1 s table has the columns DateTime, Activity, Steps, SVM, Event, TimeInBed and SleepInterval.
    ID:      optional participant ID. Default: the file name of file_in
    diary:   optional Actipass formatted diary (Excel, .xlsx or .xls)
+   cal:     optional calibration file (CSV or Excel, see Execution settings)
    daily:   optional. Default "on". "off" disables the daily activity table
    vis:     optional. Default "on". "off" disables the quality-check figures
-   loc:     optional device location: "front" (default), "right" or "left"
+   qc:      optional. Default "on". "off" disables the QC file (<ID>_actipass_QC.csv)
+   loc:     optional device location on the thigh, for every device brand: "front" (default), "right"
+            (outside of the right thigh) or "left" (outside of the left thigh)
    mode:    optional operation mode: "PROPASS" (default), "ADVANCED" or "CLI" (see Execution settings)
 
 actipass_cli.exe --help
@@ -73,6 +86,7 @@ actipass_cli.exe --add-to-sendto
 Examples:
 * actipass_cli.exe "testdata.cwa"
   - daily activity table is saved as "testdata_dailyact.xlsx" in the same folder as testdata.cwa
+  - QC file is saved as "testdata_actipass_QC.csv" in the same folder as testdata.cwa
   - quality-check figure is saved as "testdata_QC-1.png" in the same folder as testdata.cwa
 
 * actipass_cli.exe "C:\Users\UNAME\Desktop\testdata.csv" out "C:\Users\UNAME\Downloads" mode "ADVANCED"
@@ -99,25 +113,41 @@ Examples:
   - only the 1 s output is saved (to "C:\Users\UNAME\Downloads\testdata_actipass_1s.mat")
 
 
-Return codes:
-0 = everything went well. However it is still necessary to check for outliers.
+Exit status (the process exit code of actipass_cli.exe, e.g. %ERRORLEVEL% or $LASTEXITCODE):
+0  done, no warnings (it is still necessary to check for outliers)
+1  done, with QC warnings: results are written, check the QC file
+2  invalid arguments or output path
+3  accelerometer file missing, unsupported or unreadable
+4  no data to analyse (e.g. less than a day of data after trimming)
+5  unhandled exception
+Exit status 0 and 1 mean that results were written; 2 and higher mean no results.
 
-Other codes are the sum of the following (each digit position is one kind of problem):
-1          unhandled exception
-100        unknown accelerometer file type
+QC file (<ID>_actipass_QC.csv, one row):
+The same columns as the QC table of the Actipass app (thigh accelerometer only), e.g. QC_Status
+(OK, Check or NotOK), TotalTime(h), TimeWorn(h,%), the flags AutoFlipRotTrimErrs, NoWalking,
+TooMuchOther, TooMuchStair, NotEnoughWear, NotEnoughSI, RefPos_Errs, DataFile_Errs, AutoCal_Errs,
+Sensor_Errs, Vis_Errs, BedAlg_Errs, Diary_Warnings, RefPos_Warnings, QC_Warnings and Other_Exceptions
+("Yes" or "No"), DeviceID, S.Freq, CalScale, CalOffst and the trimming times, followed by the CLI columns
+Cal_Warnings (calibration file problems), Calibration (method used), RefPosInfo (reference position
+method and angles of each day), ExitCode (the exit status) and LegacyCode (see below).
+
+Legacy return code (deprecated, will be removed in a later version):
+Printed in the console ("legacy return code"), in the QC file (LegacyCode) and returned as the first output
+when actipass_cli is called in MATLAB (the exit status is the second output). It is the sum of:
+1          unhandled exception or file reading error
+100        unknown or unsupported accelerometer file type
 200        unknown CSV file type
 300        accelerometer file not found
 400, 500   invalid output file or folder
 1000       automatic device calibration problems
 10000      automatic orientation and trimming correction error
-100000     reference position errors
+100000     reference position errors or warnings (once per file)
 1000000    times-in-bed and sleep detection error
 10000000   diary file not found
 20000000   invalid diary
-100000000  possible misclassification (unfixed orientation)
+100000000  possible misclassification (no walking or too much other activity)
 200000000  no sleep found for two consecutive days
-
-Example: 100100000 = possible misclassification combined with reference position errors.
+Changed in 2026.12.3: reference position problems on several days now count once (100000), not once per day.
 
 
 Copyright notice:

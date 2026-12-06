@@ -13,6 +13,7 @@ algorithm.
 | [`EstimateRefThigh1.m`](EstimateRefThigh1.m) | Thigh reference angle from walking |
 | [`EstimateRefThigh2.m`](EstimateRefThigh2.m) | Thigh reference angle from the DFT of the vector magnitude |
 | [`EstimateRefThighD.m`](EstimateRefThighD.m) | Thigh reference angle from diary reference (Ref) events |
+| [`thighRefPosition.m`](thighRefPosition.m) | Thigh reference position of one day with the setting `REFPOSTHIGH` (auto1, auto2, diary or default) and the fallbacks between them (used by the Actipass app and CLI) |
 | [`EstimateRefTrunk1.m`](EstimateRefTrunk1.m) | Trunk reference angle from walking |
 | [`EstimateRefTrunkD.m`](EstimateRefTrunkD.m) | Trunk reference angle from diary reference events |
 | [`EstimateRefCalfD.m`](EstimateRefCalfD.m) | Calf reference angle from diary reference events |

@@ -1,3 +1,41 @@
+Actipass Version 2026.12.3 (2026-12-06)
+#############################################
+
+Changes:
+1. No change in the processing or statistics results of the classic app and the desktop app.
+2. algorithms/thighRefPosition.m (new): the thigh reference position of one day (setting REFPOSTHIGH: auto1,
+   auto2, diary or default, with the fallbacks between them), shared by the Actipass app and CLI. It does no
+   logging itself; it returns its messages.
+3. library/toActipassFrame.m maps the axes in two steps: the brand mapping, then the placement on the thigh
+   (front, right or left side), which now works for every brand. The apps still use the placement for SENS
+   and Movisens files only.
+4. Actipass CLI 2026.12.3 (cli/): closer to the Actipass app (see cli/ReadMe_CLI.txt and the wiki page):
+   - the same axes mapping (toActipassFrame) and resampling (resampleAcc) as the app. ActiGraph files
+     (.gt3x and CSV) were read with the opposite sign on all three axes; the automatic orientation
+     correction made up for most of it (in a test file 99.98% of the seconds have the same activity),
+     but it was reported as "flipped" instead of "rotated".
+   - the settings for thigh reference position (auto1, auto2, diary, default), cadence algorithm (FFT or
+     Motus; Wavelet1/Wavelet2 fall back to FFT) and calibration method (auto, file with the new option
+     cal, or off) are used. WAV files are not auto-calibrated (as in the app).
+   - the daily steps and walking/running are found as in the app (cadence on the calendar day, run and
+     walk filtering after the running correction), and Axivity CWA/WAV temperature is used by the
+     non-wear detection.
+   - the outlier flags use the same limits and units as the app (before, the CLI compared seconds with
+     limits in hours or minutes); if orientation correction fails, processing continues without it (as
+     in the app).
+   - new QC file <ID>_actipass_QC.csv (option qc) with the columns of the app's QC table, and a new exit
+     status (process exit code, 0-5). The decimal return code is kept as "legacy return code"
+     (deprecated); reference position problems now count once per file.
+   - fixed: files where the first or last day has less than 30 s of data (e.g. SENS exports that end at
+     midnight) stopped with an error; a crash when the bedtime setting is "off"; ActivPAL .npy files are
+     reported as not supported.
+   - in tests on Axivity CWA/WAV, ActivPAL and ActiGraph files 99.98% of the seconds have the same
+     activity as with the previous version; WAV files can be trimmed more at the end (temperature).
+5. Actipass desktop app 2026.12.3-alpha (desktop/): no change (see desktop/CHANGELOG.md).
+
+
+
+
 Actipass Version 2026.12.2 (2026-12-03)
 #############################################
 

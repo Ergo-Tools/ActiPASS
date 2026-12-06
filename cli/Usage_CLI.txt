@@ -1,14 +1,16 @@
 Usage Syntax:
-actipass_cli.exe "file_in" out "file_or_folder_out" ID "ID" diary "file_diary" daily "on" vis "on" loc "front" mode "PROPASS"
+actipass_cli.exe "file_in" out "file_or_folder_out" ID "ID" diary "file_diary" cal "file_cal" daily "on" vis "on" qc "on" loc "front" mode "PROPASS"
   - arguments:
    file_in: first argument is always the full file path of the accelerometer raw data file
    out:     optional. Output file (.csv, .xlsx or .mat) or folder for the 1 s data. Without it, no 1 s data
             are saved and the other outputs go to the folder of file_in
    ID:      optional participant ID. Default: the file name of file_in
    diary:   optional Actipass formatted diary (Excel, .xlsx or .xls)
+   cal:     optional calibration file (CSV or Excel as written by the Actipass app)
    daily:   optional. Default "on". "off" disables the daily activity table
    vis:     optional. Default "on". "off" disables the quality-check figures
-   loc:     optional device location: "front" (default), "right" or "left"
+   qc:      optional. Default "on". "off" disables the QC file (<ID>_actipass_QC.csv)
+   loc:     optional device location on the thigh (any brand): "front" (default), "right" or "left"
    mode:    optional operation mode: "PROPASS" (default: default settings and parameters), "ADVANCED" or "CLI"
             (settings and parameters from the Actipass config files in %APPDATA%\Actipass)
 
@@ -17,18 +19,23 @@ actipass_cli.exe --help
 actipass_cli.exe --add-to-sendto
     - add actipass_cli.exe to the Windows SendTo folder as a shortcut
 
+Exit status: 0 done, 1 done with QC warnings (see the QC file), 2 invalid arguments, 3 file missing/unsupported/
+unreadable, 4 no data to analyse, 5 unhandled exception. See --help.
+
 Examples:
 * actipass_cli.exe "C:\Users\UNAME\Desktop\testdata.csv"
   - daily activity table is saved to "C:\Users\UNAME\Desktop\testdata_dailyact.xlsx"
   - quality-check figure is saved as "C:\Users\UNAME\Desktop\testdata_QC-1.png" (QC-2, QC-3 ... for long recordings)
+  - QC file is saved to "C:\Users\UNAME\Desktop\testdata_actipass_QC.csv"
 
 * actipass_cli.exe "C:\Users\UNAME\Desktop\testdata.csv" out "C:\Users\UNAME\Downloads" ID "S0001" diary "C:\Users\UNAME\Desktop\diary.xlsx"
   - diary is used to trim data, define manual lying, bed, sleep or non-wear periods or divide data into intervals
   - 1 s output is saved to "C:\Users\UNAME\Downloads\S0001_actipass_1s.mat"
   - daily activity table is saved to "C:\Users\UNAME\Downloads\S0001_dailyact.xlsx"
   - quality-check figure is saved as "C:\Users\UNAME\Downloads\S0001_QC-1.png"
+  - QC file is saved to "C:\Users\UNAME\Downloads\S0001_actipass_QC.csv"
 
-* actipass_cli.exe "C:\Users\UNAME\Desktop\testdata.csv" out "C:\Users\UNAME\Downloads" daily "off" vis "off" mode "ADVANCED"
+* actipass_cli.exe "C:\Users\UNAME\Desktop\testdata.csv" out "C:\Users\UNAME\Downloads" daily "off" vis "off" qc "off" mode "ADVANCED"
   - only the 1 s output is saved (to "C:\Users\UNAME\Downloads\testdata_actipass_1s.mat")
   - settings and algorithm parameters are loaded from the Actipass json config files
 

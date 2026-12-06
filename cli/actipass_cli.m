@@ -1,13 +1,24 @@
-function exitcode = actipass_cli(acc_file,options)
+function [exitcode, status] = actipass_cli(acc_file,options)
 % actipass_cli simple CLI version of Actipass for quick activity classification
 %
+%   [exitcode, status] = actipass_cli(acc_file, Name=Value, ...)
+%
+%   status   : exit status, also the process exit code of the deployed EXE
+%              0 done, no warnings
+%              1 done, with QC warnings (results written, see <ID>_actipass_QC.csv)
+%              2 invalid arguments or output path
+%              3 accelerometer file missing, unsupported or unreadable
+%              4 no data to analyse (e.g. less than a day after trimming)
+%              5 unhandled exception
+%   exitcode : the legacy decimal return code (deprecated, see ReadMe_CLI.txt)
+%
 % SPDX-License-Identifier: GPL-3.0-or-later
-% Copyright (c) 2021-2025 Pasan Hettiarachchi and Peter Johansson
+% Copyright (c) 2021-2026 Pasan Hettiarachchi and Peter Johansson
 
 % This program is distributed in the hope that it will be useful,
 % but WITHOUT ANY WARRANTY; without even the implied warranty of
-% MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  
-% 
+% MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+%
 % This **ActiPASS_CLI** in `/cli/` is licensed under the
 % GNU General Public License, version 3.0 or (at your option) any later version.
 % See `../LICENSES/GPL-3.0-or-later.txt` for more details.
@@ -16,9 +27,8 @@ function exitcode = actipass_cli(acc_file,options)
 % Required toolboxes:
 % 'Signal Processing Toolbox'
 % 'Statistics and Machine Learning Toolbox'
-% (the Image Processing Toolbox is no longer needed: rle, removeShortRuns and movingMode are used)
 
-% Required files (make sure these are in Matlab path)
+% Required files (make sure these are in Matlab path; ./library holds copies, see dependencies.txt)
 
 % "actipass_cli.m"
 % "ActivityDetect.m"
@@ -34,9 +44,12 @@ function exitcode = actipass_cli(acc_file,options)
 % "cli_diary_tick_warnings.m"
 % "cli_visualize.m"
 % "cli_weekly_plots.m"
-% "CWA_readFile.m" 
+% "CWA_readFile.m"
 % "EstimateRefThigh1.m"
+% "EstimateRefThigh2.m"
+% "EstimateRefThighD.m"
 % "FindAnglesAndVM.m"
+% "findCadenceMotus.m"
 % "findCadenceN.m"
 % "getInstalledExePath.m"
 % "LoadSettings.m"
@@ -56,16 +69,20 @@ function exitcode = actipass_cli(acc_file,options)
 % "readActi4.m"
 % "readActivPAL.m"
 % "readActivPALcsv.m"
+% "readCalFile.m"
 % "readGenericCSV.m"
 % "readMovisensBin.m"
 % "readSENSBin.m"
 % "readGT3xMex.mexw64"
 % "readWAVtoACC.m"
 % "removeShortRuns.m"
+% "resampleAcc.m"
 % "rgb.m"
 % "rle.m"
 % "SkottesSlp.m"
+% "thighRefPosition.m"
 % "timeToSec.m"
+% "toActipassFrame.m"
 % "WarmNightT.m"
 
 
@@ -75,18 +92,20 @@ arguments
     options.out (1,1) string = ""
     options.ID (1,1) string = ""
     options.diary (1,1) string = ""
+    options.cal (1,1) string = ""
     options.daily (1,1) string = "on"
     options.vis (1,1) string = "on"
+    options.qc (1,1) string = "on"
     options.mode (1,1) string = "PROPASS"
-    options.loc {mustBeMember(options.loc,["front","right","left"])} = "front"
+    options.loc (1,1) string = "front"
 end
 
 %% intialize actipass_cli
-version="2026.12.2"; % actipass_cli version string
-exitcode=0; % set exit code to zero
+version="2026.12.3"; % actipass_cli version string
+exitcode=0; % legacy decimal return code (deprecated)
+status=0;   % exit status (process exit code when deployed)
 
-% define ProPASS or Advanced mode
-% depending on the mode of operation, workflow can be customized
+% the operation mode: PROPASS (default settings) or ADVANCED/CLI (settings from the Actipass config files)
 opmode=options.mode;
 
 % asign the optional arguments
@@ -123,11 +142,25 @@ elseif acc_file=="--add-to-sendto" % add actipass_cli to Windows SendTo folder a
         warning("Works only if deployed as an EXE.");
     end
     return;
-elseif ~isfile(acc_file)
+end
+
+% check the option values (the EXE cannot report argument-block errors with an exit status)
+locNames=dictionary(["front","right","left"],["Front-thigh","Right-thigh-side","Left-thigh-side"]);
+if ~isKey(locNames,lower(options.loc))
+    warning("Invalid loc: "+options.loc+" (use front, right or left)");
+    [exitcode,status]=cliExit(exitcode,2,5);
+    return;
+end
+sensLoc=locNames(lower(options.loc));
+if ~matches(opmode,["PROPASS","ADVANCED","CLI"],"IgnoreCase",true)
+    warning("Invalid mode: "+opmode+" (use PROPASS or ADVANCED)");
+    [exitcode,status]=cliExit(exitcode,2,5);
+    return;
+end
+
+if ~isfile(acc_file)
     warning("Accelerometer file does not exist: "+acc_file);
-    exitcode=exitcode+300;
-    fprintf("Return code: "+exitcode);
-    pause(5);
+    [exitcode,status]=cliExit(exitcode+300,3,5);
     return;
 end
 
@@ -136,11 +169,10 @@ end
 
 % give the subject-ID same as filename
 if options.ID==""
-    subjectID=string(fname); % should be a  vector of strings. See open_accfiles.m
+    subjectID=string(fname);
 else
     subjectID=options.ID;
 end
-
 
 % find file extension of output file
 [outDir,outName,outext]=fileparts(out_file);
@@ -150,9 +182,8 @@ if outext~="" && ~matches(outext,[".csv",".mat",".xlsx"]) && isfolder(outDir)
     out_file=fullfile(outDir,outName+"_actipass_1s.mat");
     outext=".mat";
 elseif outext~="" && matches(outext,[".csv",".mat",".xlsx"]) && ~isfolder(outDir)
-    exitcode=exitcode+400;
     warning("Invalid output file-path: "+out_file);
-    fprintf("Return code: "+exitcode);
+    [exitcode,status]=cliExit(exitcode+400,2,0);
     return;
 elseif outext~="" && matches(outext,[".csv",".mat",".xlsx"]) && isfolder(outDir)
 elseif outext=="" && out_file~="" && isfolder(out_file)
@@ -160,507 +191,691 @@ elseif outext=="" && out_file~="" && isfolder(out_file)
     out_file=fullfile(outDir,subjectID+"_actipass_1s.mat");
     outext=".mat";
 elseif outext=="" && out_file~="" && ~isfolder(out_file)
-    exitcode=exitcode+500;
     warning("Invalid output file-path: "+out_file);
-    fprintf("Return code: "+exitcode);
+    [exitcode,status]=cliExit(exitcode+500,2,0);
     return;
 elseif outext=="" && out_file==""
     outDir=fpath; % set the output directory for other files to the acc-file directory
 end
 
-tic; % start a timer
+tmrStart=tic; % start a timer
 fprintf('%s Intializing ....\n',string(datetime,"HH:mm:ss.SSS"));
-
 
 actvtTxts=["NW","Lie","Sit","Stand", "Move", "Walk", "Run","Stair", "Cycle","Other","SlpIBD","LieStill"];
 % variable names of per/sec output table
 varn_1S=["DateTime","Activity","Steps","SVM","Event","TimeInBed","SleepInterval"];
 
-
-%define location of configuration and license files
+%define location of configuration files
 appDDir=fullfile(getenv('APPDATA'),'ActiPASS');
 ParamsConfig=fullfile(appDDir,'AktDetect_UI.conf');
 ActiPASSConfig=fullfile(appDDir,'Actipass_UI.conf');
 
+% the QC table (one row, the same column names as the QC table of the Actipass GUI)
+QC=newQCRow(subjectID,acc_file,version);
+qcFile=fullfile(outDir,subjectID+"_actipass_QC.csv");
 
-% empty vectors to hold the activity  classification of each second
+% empty vectors to hold the activity classification of each second
 actFull=[];
 timeFull=[];
 stepsFull=[];
 svmFull=[];
 
 try
-     
+
     %% load settings
-    % use Actipass GUI to change settings
+    % use the Actipass GUI to change settings
     if matches(opmode,["CLI","ADVANCED"],"IgnoreCase",true)
         % ADVANCED or CLI mode: settings and parameters from the Actipass config files
         [Settings,ParamsAP] = LoadSettings(ActiPASSConfig,ParamsConfig);
         fprintf('%s %s mode. Settings and parameters are loaded from config files.\n',string(datetime,"HH:mm:ss.SSS"),opmode);
-    elseif matches(opmode,"PROPASS","IgnoreCase",true)
-        % if ProPASS mode load default settings and parameters
+    else
+        % ProPASS mode: default settings and parameters
         [Settings,ParamsAP] = LoadSettings("","");
         fprintf('%s ProPASS mode. Default settings and parameters loaded.\n',string(datetime,"HH:mm:ss.SSS"));
     end
     % force visualization level to QC only (no bedtime figures)
-    Settings.VISUALIZE="QC"; 
+    Settings.VISUALIZE="QC";
+    % a calibration file given as option is always used
+    if options.cal~=""
+        Settings.CALMETHOD="file";
+    end
+    % the Wavelet cadence algorithms are not part of the CLI
+    if matches(Settings.CADALG,["Wavelet1","Wavelet2"])
+        warning("Cadence algorithm %s is not available in the CLI. FFT is used.",Settings.CADALG);
+        Settings.CADALG="FFT";
+    end
 
     % define important parameters not loaded from config files
     Fs=ParamsAP.Fs; % The resample frequency for raw accelerometer data
     Fc=ParamsAP.Fc; % the cutoff frequency for angle and vector-magnitude finding (primary filter)
-
-    % reference position values min, max and defaults
-    VrefThighMin = (pi/180)*ParamsAP.VrefThighMin;
-    VrefThighMax = (pi/180)*ParamsAP.VrefThighMax;
-    VrefThighDef = (pi/180)*ParamsAP.VrefThighDef;
+    VrefThighDef = (pi/180)*ParamsAP.VrefThighDef; % default thigh reference position
 
     fprintf('%s Loaded settings ....\n',string(datetime,"HH:mm:ss.SSS"));
-    
-    %% depending on the extension define 'ftype'
-    
-    if strcmpi(fext,".cwa")
-        ftype=1;
-        devType="Axivity";
-    elseif strcmpi(fext,".wav")
-        ftype=2;
-        devType="Axivity";
-    elseif strcmpi(fext,".dat") || strcmpi(fext,".datx")
-        ftype=3;
-        devType="ActivPAL";
-    elseif strcmpi(fext,".gt3x")
-        ftype=5;
-        devType="ActiGraph";
-    elseif strcmpi(fext,".csv")
-        fidTmp=fopen(acc_file,'r');
-        headLines=fgetl(fidTmp);
-        fclose(fidTmp);
-        if contains(headLines,"ActiGraph",'IgnoreCase',true)
-            ftype=5;
-            devType="ActiGraph";
-        elseif startsWith(headLines,"sep=;",'IgnoreCase',true)
-            ftype=4;
-            devType="ActivPAL";
-        elseif startsWith(headLines,"ID=",'IgnoreCase',true)
-            ftype=7;
-            devType="Generic";
-        else
-            warning("Unknown CSV file-type: "+acc_file);
-            exitcode=exitcode+200;
-            fprintf("Return code: "+exitcode);
-            pause(5);
-            return;
-        end
-    elseif strcmpi(fext,".npy")
-        ftype=4;
-        devType="ActivPAL";
-    elseif strcmpi(fext,".bin") || strcmpi(fext,".hex")
-        ftype=6;
-        devType="SENS";
-    elseif strcmpi(fext,".act4")
-        ftype=8;
-        devType="Acti4";
-    elseif strcmpi(fext,".xml")
-        ftype=9;
-        devType="Movisens";
-    else
-        warning("Unknown accelerometer file-type: "+acc_file);
-        exitcode=exitcode+100;
-        fprintf("Return code: "+exitcode);
-        pause(5);
+
+    %% depending on the extension define 'ftype' and the axes frame (toActipassFrame)
+    [ftype,devType,frame,typeErr]=fileTypeOf(acc_file,fext);
+    if typeErr~=""
+        warning(typeErr+": "+acc_file);
+        QC.DataFile_Errs="Yes";
+        if contains(typeErr,"CSV"), legacy=200; else, legacy=100; end
+        [exitcode,status]=finishWithQC(exitcode+legacy,3,5);
         return;
     end
-    
     % also add ftype to ParamsAP struct
     ParamsAP.ftype=ftype;
+
     %% load or skip optional diary data
-    % we skip loading a diary
     if diary_file==""
-        [d_status,diaryStrct] = open_diary(diary_file,subjectID,0); % call open_diary function with no-diary option
+        [d_status,diaryStrct] = open_diary(diary_file,subjectID,0); % no-diary option
         fprintf('%s %s ...\n',string(datetime,"HH:mm:ss.SSS"),d_status);
     elseif ~isfile(diary_file)
         warning("Diary file not found: "+diary_file);
         exitcode=exitcode+10000000;
-        [d_status,diaryStrct] = open_diary(diary_file,subjectID,0); % call open_diary function with no-diary option
+        QC.Diary_Warnings="Yes";
+        [d_status,diaryStrct] = open_diary(diary_file,subjectID,0); % no-diary option
         fprintf('%s %s ...\n',string(datetime,"HH:mm:ss.SSS"),d_status);
-    elseif isfile(diary_file)
-        [d_status,diaryStrct] = open_diary(diary_file,subjectID,2); % call open_diary function with predefined diary file
+    else
+        [d_status,diaryStrct] = open_diary(diary_file,subjectID,2); % predefined diary file
         fprintf('%s %s ...\n',string(datetime,"HH:mm:ss.SSS"),d_status);
         if ~startsWith(d_status,"Diary:")
             exitcode=exitcode+20000000;
+            QC.Diary_Warnings="Yes";
         end
     end
-    
-    %% load  accelerometer data
-    if ftype==1
-        % loading Axivity CWA file
-        fprintf('%s Axivity CWA file loading ....\n',string(datetime,"HH:mm:ss.SSS"));
-        cwaData = CWA_readFile(acc_file, 'useC', 1);
-        cwaData.ACC = cwaData.AXES(diff(cwaData.ACC(:,1))>0,:);
-        AccData=cwaData.ACC;
-        AccData(:,3:4)=-AccData(:,3:4); % correction to y and z  axes
-    elseif ftype==2
-        % loading Axivity WAV file
-        fprintf('%s Axivity WAV file loading ....\n',string(datetime,"HH:mm:ss.SSS"));
-        cwaData = readWAVtoACC(acc_file,'data');
-        cwaData.AXES = cwaData.AXES(diff(cwaData.AXES(:,1))>0,:);
-        AccData=cwaData.AXES;
-        AccData(:,3:4)=-AccData(:,3:4); % correction to y and z  axes
-    elseif ftype==7
-        % loading generic CSV file
-        fprintf('%s Generic CSV file loading ....\n',string(datetime,"HH:mm:ss.SSS"));
-        AccData=readGenericCSV(acc_file);
-        AccData(:,3:4)=-AccData(:,3:4); % correction to y and z  axes
-    elseif ftype==4
-        % loading ActivPAL 3/4 CSV file
-        fprintf('%s ActivPAL CSV file loading ....\n',string(datetime,"HH:mm:ss.SSS"));
-        AccData = readActivPALcsv(acc_file);
-    elseif ftype==5
-        if strcmpi(fext,".gt3x")
-            % loading native ActiGraph .gt3x file
-            fprintf('%s ActiGraph GT3X file loading ....\n',string(datetime,"HH:mm:ss.SSS"));
-            AccData=readActGT3x(acc_file);
-        else
-            % loading ActiGraph GT3x CSV file
-            fprintf('%s ActiGraph CSV file loading ....\n',string(datetime,"HH:mm:ss.SSS"));
-            AccData=readActGT3xcsv(acc_file);
-        end
-    elseif ftype==3
-        % loading ActivPAL 3 DATX file
-        fprintf('%s ActivPAL 3 DATX file loading ....\n',string(datetime,"HH:mm:ss.SSS"));
-        AP_data=readActivPAL(char(acc_file));
-        AccData=[datenum(AP_data.signals.dateTime),AP_data.signals{:,2:4}];
-    elseif ftype==6
-        % loading SENS Motion bin/hex file
-        fprintf('%s SENS Motion bin/hex file loading ....\n',string(datetime,"HH:mm:ss.SSS"));
-        AccData=readSENSBin(acc_file);
-    elseif ftype==8
-        % loading Acti4 converted file
-        fprintf('%s Acti4 binary file loading ....\n',string(datetime,"HH:mm:ss.SSS"));
-        AccData=readActi4(acc_file);
-    elseif ftype==9
-        % loading Movisens binary file
-        fprintf('%s Movisens binary file loading ....\n',string(datetime,"HH:mm:ss.SSS"));
-        AccData=readMovisensBin(acc_file);
-        AccData(:,2:3)=[AccData(:,3),-AccData(:,2)]; % correction to y and x  axes
+    diaryEntry=diaryStrct(1);
+
+    %% load accelerometer data
+    try
+        [time,xyz,TEMP,Fs_Orig,deviceID,devTypeF]=readAccFile(acc_file,ftype,fext);
+    catch ME
+        warning("Error reading file: %s. %s",acc_file,ME.message);
+        QC.DataFile_Errs="Yes";
+        [exitcode,status]=finishWithQC(exitcode+1,3,5);
+        return;
     end
-    
-    % correction to raw data depending on sensor-location
-    
-    if options.loc=="front"
-        % if loc is front, device is worn on the front of thigh and no change needed
-    elseif options.loc=="right"
-        % if loc right, device is worn on the outside of right-thigh
-        AccData(:,3:4)=[-AccData(:,4),AccData(:,3)]; % negative z-axis becomes front mounted y-axis and y-axis becomes front mounted z-axis
-    elseif options.loc=="left"
-        % if loc left, device is worn on the outside of left-thigh
-        AccData(:,3:4)=[AccData(:,4),-AccData(:,3)];  % z-axis becomes front mounted y-axis and negative y-axis becomes front mounted z-axis
-    end
-    
-    % interpolate Acc. data at evenly spaced samples
+    if devTypeF~="", devType=devTypeF; end % Generic CSV: device type from the file
+    QC.DeviceID=deviceID;
+    QC.("S.Freq")=string(Fs_Orig);
+
+    % the time window: diary Start/Stop if given (and within the data), else the whole file
+    [mtStart,mtEnd,startFound,stopFound]=diaryWindow(diaryEntry,time);
+    QC.dataStart=string(datestr(time(1),31));
+    QC.dataEnd=string(datestr(time(end),31));
+
+    % map axes to the Actipass frame and resample at Fs
     fprintf('%s Data interpolating at %d Hz ....\n',string(datetime,"HH:mm:ss.SSS"),Fs);
-    
-    % find diary defined start and end times if exists
-    dStart=datenum(diaryStrct.StartT);
-    dEnd=datenum(diaryStrct.StopT);
-    % if 'Start' exist (may be multiple) and falls within raw data
-    okStarts=dStart < AccData(end,1) & dStart > AccData(1,1);
-    % if a 'Stop' exist (may be multiple) and falls within raw data
-    okStops=dEnd < AccData(end,1) & dEnd > AccData(1,1);
-    
-    dStart=dStart(find(okStarts,1,'first')); % first pick a valid diary start time
-    if ~isempty(dStart)
-        % pick the first valid diary end time which is larger than selected diary start time
-        dEnd=dEnd(find(okStops & dEnd>dStart,1,'first'));
-    else
-        % pick the first valid diary end time
-        dEnd=dEnd(find(okStops,1,'first')); % pick the first valid diary end time
+    xyz=toActipassFrame(xyz,frame,sensLoc);
+    [dataTH.AXES,mtStart,mtEnd]=resampleAcc(time,xyz,mtStart,mtEnd,Fs);
+    dataTH.TEMP=TEMP;
+    time=[]; xyz=[]; TEMP=[]; %#ok<NASGU> free memory
+
+    %% calibration (CALMETHOD: auto, file or off; WAV files are assumed to be calibrated)
+    fprintf('%s Device calibration ....\n',string(datetime,"HH:mm:ss.SSS"));
+    [dataTH.AXES,cal]=calibrateAcc(dataTH.AXES,deviceID,options.cal,Settings.CALMETHOD,ftype==2);
+    QC.Calibration=cal.info;
+    if cal.applied~="none"
+        QC.CalScale=string(sprintf('%.2f, %.2f, %.2f',cal.scale));
+        QC.CalOffst=string(sprintf('%.2f, %.2f, %.2f',cal.offset));
     end
-    
-    % fix start and end to interger seconds. Chosse between diary start or accelerometer start times
-    % This  is because main activity detection algorithm expects it
-    if ~isempty(dStart)
-        mtStart = round(dStart*86400)/86400;
-    else
-        mtStart = round(AccData(1,1)*86400)/86400;
+    if cal.warn~=""
+        warning("Calibration: "+cal.warn);
+        QC.Cal_Warnings="Yes";
     end
-    
-    if ~isempty(dEnd)
-        mtEnd = round(dEnd*86400)/86400;
-    else
-        mtEnd = round(AccData(end,1)*86400)/86400;
-    end
-    
-    % create evenly spaced time axis at given samplerate
-    % (sample count rounded: the float (mtEnd-mtStart)*86400*Fs is not always an exact integer
-    % and linspace would truncate it, giving one sample too few and a stretched grid)
-    t = linspace(mtStart,mtEnd,round((mtEnd-mtStart)*86400*Fs)+1)';
-    
-    % preaalocate a 4-column vector to hold interpolated acc data
-    Dintp=zeros(length(t),4);
-    Dintp(:,1)=t;
-    
-    % interpolate accelerometer data with equi-distance samples at (with start and end times fixed to whole seconds)
-    Dintp(:,2:4) = interp1(AccData(:,1),AccData(:,2:4),t,'pchip',0); % cubic interpolation at given sample points
-        
-    %time and accelrometer data
-    dataTH.AXES=Dintp;
-    % empty temperature vector
-    dataTH.TEMP=[];
-    % clear big temperorary variables
-    clear AccData  t
-    
-    
-    %% Autocalibrate data
-    % call autocalibrate function
-    fprintf('%s Automatic device calibration ....\n',string(datetime,"HH:mm:ss.SSS"));
-    [dataTH.AXES,~,~,cal_status]= AutoCalibrate(dataTH.AXES);
-    if ~isempty(cal_status)
-        warning("Calibration problems: "+cal_status);
+    if cal.autoErr
+        warning("Calibration problems: "+cal.autoStatus);
         exitcode=exitcode+1000;
+        QC.AutoCal_Errs="Yes";
+        QC.CalScale="cal-error";
+        QC.CalOffst="cal-error";
+        if cal.sensErr, QC.Sensor_Errs="Yes"; end
     end
-    
+
     %% Quality Check & Auto flip/rotation correction
-    
     fprintf('%s Auto orientation correction and auto-trimming ....\n',string(datetime,"HH:mm:ss.SSS"));
-    
-    % define the correct NW trimming parameters depending on settings and diary Start/Stop existence
+    % non-wear trimming at [start, end]: "force" always, "off" never, "nodiary" where no diary Start/Stop
     if strcmpi(Settings.TRIMMODE,"force")
         nwTrimMode=[true,true];
     elseif strcmpi(Settings.TRIMMODE,"nodiary")
-        nwTrimMode(1)=isempty(dStart);
-        nwTrimMode(2)=isempty(dEnd);
-    elseif strcmpi(Settings.TRIMMODE,"off")
-        nwTrimMode=[false,false];
+        nwTrimMode=[~startFound,~stopFound];
     else
         nwTrimMode=[false,false];
     end
-    
-    % call QCFlipRotation function
-    [QCData,dataTH.AXES,~,statusQC,~] = QCFlipRotation(dataTH.AXES,dataTH.TEMP,diaryStrct(1),devType,Settings,nwTrimMode);
-    if ~strcmpi(statusQC,"OK")
-        warning("Automatic orientation correction and auto-trimming failed: "+statusQC);
+    [QCData,AXES,~,statusQC,warnQC] = QCFlipRotation(dataTH.AXES,dataTH.TEMP,diaryEntry,devType,Settings,nwTrimMode);
+    if strcmpi(statusQC,"OK")
+        dataTH.AXES=AXES;
+        QC.("TotalTime(h)")=string(round(QCData.TotTime/3600,2));
+        QC.("TimeTrim(h,h)")=QCData.cropStart+", "+QCData.cropEnd;
+        QC.trimStart=string(datestr(dataTH.AXES(1,1),31));
+        QC.trimEnd=string(datestr(dataTH.AXES(end,1),31));
+        if matches(Settings.FLIPROTATIONS,["force","warn"],"IgnoreCase",true)
+            QC.("TimeWorn(h,%)")=round(QCData.WornTime/3600,2)+", "+round(QCData.WornTime/QCData.TotTime*100);
+            QC.("TimeRot(h,%)")=round(QCData.RotTime/3600,2)+", "+round(QCData.RotTime/QCData.WornTime*100);
+            QC.("TimeFlip(h,%)")=round(QCData.FlipTime/3600,2)+", "+round(QCData.FlipTime/QCData.WornTime*100);
+            QC.("TimeRot90(h,%)")=round(QCData.Rot90Time/3600,2)+", "+round(QCData.Rot90Time/QCData.WornTime*100);
+        end
+        % display QC data in console
+        fprintf('\t Total_T=%.2fh, Worn_T=%.2fh \n\t Trim_start=%.2fh, Trim_end=%.2fh \n\t Rot_T=%.2fh, Flip_T=%.2fh, Rot90_T=%.2fh\n\n',...
+            QCData.TotTime/3600,QCData.WornTime/3600,QCData.cropStart,QCData.cropEnd,QCData.RotTime/3600,QCData.FlipTime/3600,QCData.Rot90Time/3600);
+    else
+        % as the Actipass GUI: continue without orientation fixes and trimming
+        warning("Automatic orientation correction and auto-trimming failed: %s. Continuing with no fixes.",statusQC);
         exitcode=exitcode+10000;
-        fprintf("Return code: "+exitcode);
+        QC.AutoFlipRotTrimErrs="Yes";
+    end
+    AXES=[]; %#ok<NASGU> free memory
+    if ~isempty(warnQC)
+        QC.QC_Warnings="Yes";
+        for itrWarn=1:length(warnQC)
+            warning('QualityCheck: %s',warnQC(itrWarn));
+        end
+    end
+
+    %% divide data into days and analyse
+    % calendar days with a +-3 h buffer (the algorithms get enough data around midnight)
+    [dataDays,dayStartTimes,dayEndTimes]=dayIntervals(dataTH.AXES);
+    numDays=length(dataDays);
+    if numDays==0
+        warning("No data to analyse after trimming.");
+        [exitcode,status]=finishWithQC(exitcode,4,5);
         return;
     end
-    % display QC data in console
-    fprintf('\t Total_T=%.2fh, Worn_T=%.2fh \n\t Trim_start=%.2fh, Trim_end=%.2fh \n\t Rot_T=%.2fh, Flip_T=%.2fh, Rot90_T=%.2fh\n\n',...
-        QCData.TotTime/3600,QCData.WornTime/3600,QCData.cropStart,QCData.cropEnd,QCData.RotTime/3600,QCData.FlipTime/3600,QCData.Rot90Time/3600);
-    
-    
-    %% divide data into days and analyse
-    
-    % find the days of measurement
-    MesDays=unique(floor(dataTH.AXES(:,1)));
-    % find start time of data
-    startTime=dataTH.AXES(1,1);
-    % find the end time of data
-    endTime=dataTH.AXES(end,1);
-    
-    % get days with +-3h overlaps in-order to feed algorithms enough data (with an overlapping buffer)
-    dayStartTimes=max(MesDays-0.125,startTime);
-    dayEndTimes=min(MesDays+1.125,endTime);
-    
-    % set the intial reference position to default ref-position
+
+    % the thigh ref. position starts from the defaults and is carried over from day to day
     VrefThigh=VrefThighDef;
-    % reference position and method as a string (including trunk if used)
-    refPosStr=strings(length(MesDays),1);
-    
-    for itrDay=1:length(MesDays)
-        
-        fprintf('%s Auto reference-position & PA/SB classification day %d ....\n',string(datetime,"HH:mm:ss.SSS"),itrDay);
-        
-        % find start/end indices of accelerometer data corresponding to current day
-        % Acti4 algorithms expects full seconds of data. Therefore we need to find indices as follows
+    % reference position and method as a string per day
+    refPosStr=strings(numDays,1);
+    % daily durations (h) for the outlier flags (as the daily table of the Actipass GUI)
+    dly=table('Size',[numDays,6],'VariableTypes',repmat("double",1,6), ...
+        'VariableNames',["validDur","timeWalk","timeOther","timeStair","timeSI","nSec"]);
+    % options of thighRefPosition (diaryRefFile is set per day)
+    refOpts=struct('Settings',Settings,'ParamsAP',ParamsAP,'Fs',Fs,'QCData',QCData, ...
+        'statusQC',statusQC,'RefTs',diaryEntry.RefTs,'diaryRefFile',"");
+
+    for itrDay=1:numDays
+
+        fprintf('%s Reference position & PA/SB classification, day %d of %d ....\n',string(datetime,"HH:mm:ss.SSS"),itrDay,numDays);
+
+        % indices of the raw data of this day (incl. the +-3 h buffer), whole seconds
         dayStartIndx=floor(find(dataTH.AXES(:,1)>= dayStartTimes(itrDay),1,'first')/Fs)*Fs+1;
         dayEndIndx=floor(find(dataTH.AXES(:,1)<= dayEndTimes(itrDay),1,'last')/Fs)*Fs;
-        
-        %find inclination angles and acceleration data for this day
-        [Vthigh,AccFilt,SVM] = FindAnglesAndVM(dataTH.AXES(dayStartIndx:dayEndIndx,2:4),Fs,Fc);
-        
-        % calculate individual ref-position for this day
-        VrefThigh = EstimateRefThigh1(dataTH.AXES(dayStartIndx:dayEndIndx,:),Vthigh,VrefThigh,VrefThighDef,Fs,ParamsAP);
-        
-        
-        % warn if ref-position cannot be found (in the GUI version EstimateRefThigh2 can be used as fallback, but not in this version)
-        if isequal(VrefThigh,VrefThighDef)
-            refPosStr(itrDay)=string(sprintf('def:[%.2f, %.2f]',VrefThigh(2:3)*180/pi));
-            warning('Ref.Pos: Day: %d: Not found. Deafult assumed.',itrDay);
-            exitcode=exitcode+100000;
-        else
-            refPosStr(itrDay)=string(sprintf('a1:[%.2f, %.2f]',VrefThigh(2:3)*180/pi));
+        dayIdx=dayStartIndx:dayEndIndx;
+
+        % thigh inclinations and VM
+        [Vthigh,AccFilt,SVM] = FindAnglesAndVM(dataTH.AXES(dayIdx,2:4),Fs,Fc);
+
+        % thigh reference position (Settings.REFPOSTHIGH with fallbacks, shared with the Actipass GUI)
+        refOpts.diaryRefFile=fullfile(outDir,sprintf('%s-ThighDRef_Day-%d',subjectID,itrDay));
+        [VrefThigh,refPosStr(itrDay),~,refErr,refWarn,msgs] = thighRefPosition(dataTH.AXES(dayIdx,:), ...
+            Vthigh,VrefThigh,itrDay,dayStartIndx,dayEndIndx,refOpts);
+        for m=msgs
+            if m.warn~="", warning('%s',m.warn); end
         end
-        
-        % check for VrefThigh limits with known limits and warn if they are out-of-bounds
-        if sum((VrefThigh<=VrefThighMax) & (VrefThigh>= VrefThighMin))<2 % at least two angles are ok
-            warning('RefencePos: abnormal? [%s] on Day: %d',refPosStr(itrDay),itrDay);
-            exitcode=exitcode+100000;
-        end
-        
-        %call the main activity detection algorithm
-        [Akt,Tid,~,Std2Sec] = ActivityDetect(dataTH.AXES(dayStartIndx:dayEndIndx,2:4),...
-            Fs,dataTH.AXES(dayStartIndx:dayEndIndx,1),VrefThigh,ParamsAP);
-        
-        if  matches(Settings.LIEALG,["auto","algB","algA"],'IgnoreCase',true)
-            % Lying Detection using lying-down algorithm AlgA or AlgB
-            if  strcmpi(Settings.LIEALG,'auto')
-                if ftype ==3 || ftype ==4 || ftype ==5
-                    Akt=lyingAlgA(AccFilt,VrefThigh,Akt,Fs);
-                else
-                    Akt=lyingAlgB(AccFilt,max(Std2Sec,[],2),VrefThigh,Akt,Fs);
-                end
-            elseif strcmpi(Settings.LIEALG,'algB')
-                Akt=lyingAlgB(AccFilt,max(Std2Sec,[],2),VrefThigh,Akt,Fs);
-            elseif  strcmpi(Settings.LIEALG,'algA')
+        if refErr, QC.RefPos_Errs="Yes"; end
+        if refWarn, QC.RefPos_Warnings="Yes"; end
+
+        % activity detection
+        [Akt,Tid,~,Std2Sec] = ActivityDetect(dataTH.AXES(dayIdx,2:4),Fs,dataTH.AXES(dayIdx,1),VrefThigh,ParamsAP);
+
+        % lying detection with the lying algorithm AlgA or AlgB (auto: AlgA for ActivPAL and ActiGraph)
+        if matches(Settings.LIEALG,["auto","algB","algA"],'IgnoreCase',true)
+            if strcmpi(Settings.LIEALG,'algA') || (strcmpi(Settings.LIEALG,'auto') && any(ftype==[3,4,5]))
                 Akt=lyingAlgA(AccFilt,VrefThigh,Akt,Fs);
+            else
+                Akt=lyingAlgB(AccFilt,max(Std2Sec,[],2),VrefThigh,Akt,Fs);
             end
-            
             % after differentiating 'Sit' and 'Lie' we need to median filter once again these two activities
             Akt = AktFilt(Akt,'sit',ParamsAP);
             Akt = AktFilt(Akt,'lie',ParamsAP);
         end
-        % Find non-wear and process night/bed times for thigh accelerometer
-        Akt = ProcessNonWearAndBedtime(itrDay==1,Vthigh,dataTH.AXES(dayStartIndx:dayEndIndx,2:4),Fs,Tid,Akt,diaryStrct(1),Settings);
-        
-        % find stepping frequency for walk/stair/run
-        Fstep = findCadenceN(dataTH.AXES(dayStartIndx:dayEndIndx,2:4),Akt,Fs);
-        
-        %Slow/quiet running correction could be misclassified as walk (24/10-12)
-        Akt(Akt==5 & Fstep>2.5) = 6; %Slow/quiet running correction could be misclassified as walk (24/10-12)
-        
-        % find the indices of exact 24h (because we had an overlap of +/- 3h per day)
-        indsAktDay=find(floor(Tid)==MesDays(itrDay));
-        
-        %aggregate activity classification and time vector for this day
-        actFull=[actFull,Akt(indsAktDay)];
-        timeFull=[timeFull,Tid(indsAktDay)];
-        stepsFull=[stepsFull,Fstep(indsAktDay)];
+        % non-wear and night/bed times
+        Akt = ProcessNonWearAndBedtime(itrDay==1,Vthigh,dataTH.AXES(dayIdx,2:4),Fs,Tid,Akt,diaryEntry,Settings);
+
+        % cut to the calendar day
+        indsAktDay=find(floor(Tid)==dataDays(itrDay));
+        Akt=Akt(indsAktDay);
+        Tid=Tid(indsAktDay);
+        % raw data indices of the calendar day (exactly Fs samples per second of Tid)
+        dayStrtIndx00h=floor(find(dataTH.AXES(:,1)>= Tid(1),1,'first')/Fs)*Fs+1;
+        dayEndIndx00h=dayStrtIndx00h+(Fs*length(Tid)-1);
+
+        % steps/cadence (Settings.CADALG) and the run/walk corrections
+        if strcmp(Settings.CADALG,"Motus") % experimental
+            Fstep = findCadenceMotus(dataTH.AXES(dayStrtIndx00h:dayEndIndx00h,2:4),Akt,Fs);
+        else
+            Fstep = findCadenceN(dataTH.AXES(dayStrtIndx00h:dayEndIndx00h,2:4),Akt,Fs);
+        end
+        Akt(Akt==5 & Fstep>2.5) = 6; % slow/quiet running could be misclassified as walk
+        Akt = AktFilt(Akt,'run',ParamsAP);
+        Akt = AktFilt(Akt,'walk',ParamsAP);
+
+        % daily durations for the outlier flags
+        dly.nSec(itrDay)=length(Tid);
+        dly.validDur(itrDay)=round(length(Tid)/3600,2)-round(sum(Akt==0)/3600,2);
+        dly.timeWalk(itrDay)=round(sum(Akt==5)/3600,4);
+        dly.timeOther(itrDay)=round(sum(Akt==9)/3600,4);
+        dly.timeStair(itrDay)=round(sum(Akt==7)/3600,4);
+
+        % aggregate the per-second vectors
+        actFull=[actFull,Akt]; %#ok<AGROW>
+        timeFull=[timeFull,Tid]; %#ok<AGROW>
+        stepsFull=[stepsFull,Fstep]; %#ok<AGROW>
         % filtered vector magnitude (moving mean at 2s)
-        SVM=movmean(SVM,2*Fs); %filter SVM find the moving mean at a 2s time window
-        % find the start-index of original AXES (without buffer)
-        dayStrtIndx00h=floor(find(dataTH.AXES(:,1)>= Tid(indsAktDay(1)),1,'first')/Fs)*Fs+1;
-        svmFull=[svmFull;SVM(dayStrtIndx00h-dayStartIndx+(1:Fs:Fs*length(indsAktDay)))];
+        SVM=movmean(SVM,2*Fs);
+        svmFull=[svmFull;SVM(dayStrtIndx00h-dayStartIndx+(1:Fs:Fs*length(Tid)))]; %#ok<AGROW>
     end
-    
+    QC.RefPosInfo=join(refPosStr,"; ");
+
+    % repeated seconds should not occur (each day is cut to its calendar day): cheap safety check
+    [~,iUnq]=unique(timeFull);
+    if length(iUnq)<length(timeFull)
+        timeFull=timeFull(iUnq); actFull=actFull(iUnq); stepsFull=stepsFull(iUnq); svmFull=svmFull(iUnq);
+    end
+
     %% calculate bedtime and sleep-intervals
+    statusBdTime="off";
+    BD_full=false(size(timeFull));
+    SI_full=false(size(timeFull));
     if matches(Settings.BEDTIME,["diary","auto1","auto2"],"IgnoreCase",true)
         fprintf('%s Now calculating times-of-bed and running sleep-algorithm ....\n',string(datetime,"HH:mm:ss.SSS"));
-        % call bedtime and sleep detection function
-        [statusBdTime,~,~,actFull,BD_full,SI_full]=calcBedtime(Settings,subjectID,diaryStrct(1),timeFull,actFull,dataTH.AXES,Fs,1280,720);
-        % check for errors in times-of-bed algorithm
+        [statusBdTime,~,~,actFull,BD_full,SI_full]=calcBedtime(Settings,subjectID,diaryEntry,timeFull,actFull,dataTH.AXES,Fs,1280,720);
         if ~strcmpi(statusBdTime,"OK")
             warning("Error calculating times-of-bed and sleep:"+newline+statusBdTime);
             exitcode=exitcode+1000000;
+            QC.BedAlg_Errs="Yes";
+            BD_full=false(size(timeFull));
+            SI_full=false(size(timeFull));
         end
     end
-    
-    
-    %% analysing each day again for diary integration and outlier and misclassification detection
-    fprintf('%s Preparing for exports and oulier/misclassification detection ....\n',string(datetime,"HH:mm:ss.SSS"));
-    
-    noWlkProblem=false(size(MesDays));
-    NoSleepProblem=false(size(MesDays));
-    %initialise eventsVis structure
+
+    %% diary events and outlier/misclassification flags
+    fprintf('%s Preparing for exports and outlier/misclassification detection ....\n',string(datetime,"HH:mm:ss.SSS"));
     eventsVis=struct('start',{},'stop',{},'Event',{},'Comment',{},'Ref',{});
-    % structure to hold all event information (to be used later in stat module and trunk data processing)
     evntMeta=struct('Names',[],'StartTs',[],'EndTs',[],'Comments',[],'Indices',[]);
-    % find problematic situations for each valid day
-    for itrDay=1:length(MesDays)
-        indsAktDay=find(floor(timeFull)==MesDays(itrDay));
-        % process diary-events for current day
-        [evntMeta,eventsVis] = cli_diary_events(itrDay==1,diaryStrct(1),refPosStr(itrDay),evntMeta,eventsVis,indsAktDay,timeFull);
-        
-        % find and tag possible outliers and misclassification: will be used later
-        valid_T=length(indsAktDay)-sum(actFull(indsAktDay)==0);
-        walk_T=sum(actFull(indsAktDay)==5);
-        other_T=sum(actFull(indsAktDay)==9);
-        sleep_T=sum(actFull(indsAktDay)==10);
-        noWlkProblem(itrDay) = (valid_T>=Settings.minValidDur)  && (walk_T < Settings.minWlkDur) && (other_T>=Settings.maxOtherDur);
-        NoSleepProblem(itrDay) = (valid_T>=Settings.minValidDur)  && (sleep_T == 0);
+    for itrDay=1:numDays
+        indsAktDay=find(floor(timeFull)==dataDays(itrDay));
+        [evntMeta,eventsVis] = cli_diary_events(itrDay==1,diaryEntry,refPosStr(itrDay),evntMeta,eventsVis,indsAktDay,timeFull);
+        dly.timeSI(itrDay)=round(sum(SI_full(indsAktDay))/3600,4);
     end
     % warn about diary times that are not used as given (not on a whole second, or no processed data)
-    cli_diary_tick_warnings(diaryStrct(1),timeFull,[mtStart,mtEnd]);
-    
+    if cli_diary_tick_warnings(diaryEntry,timeFull,[mtStart,mtEnd])
+        QC.Diary_Warnings="Yes";
+    end
+
+    % daily outlier flags (as the Actipass GUI)
+    validDays=dly.validDur>=Settings.minValidDur;
+    if any(validDays & dly.timeWalk < Settings.minWlkDur/3600), QC.NoWalking="Yes"; end
+    if any(validDays & dly.timeOther > Settings.maxOtherDur/60), QC.TooMuchOther="Yes"; end
+    if any(validDays & dly.timeStair > Settings.maxStairDur/60), QC.TooMuchStair="Yes"; end
+    if all(~validDays), QC.NotEnoughWear="Yes"; end
+    if strcmpi(statusBdTime,"OK") && ~strcmpi(Settings.SLEEPALG,"off")
+        rle_Si=rle(validDays & dly.timeSI==0); % run length encoding of the daily no-sleep-interval flag
+        if any(rle_Si{1}==1 & rle_Si{2}>=2) % two or more days in a row
+            QC.NotEnoughSI="Yes";
+        end
+    end
+    if QC.NoWalking=="Yes" || QC.TooMuchOther=="Yes"
+        warning('Possible misclassification (no walking or too much other activity)');
+        exitcode=exitcode+100000000;
+    end
+    if QC.NotEnoughSI=="Yes"
+        warning('No sleep found for two consecutive days');
+        exitcode=exitcode+200000000;
+    end
+    if QC.NotEnoughWear=="Yes"
+        warning('Not enough wear time on any day (less than %g h)',Settings.minValidDur);
+    end
+    if QC.RefPos_Errs=="Yes" || QC.RefPos_Warnings=="Yes"
+        exitcode=exitcode+100000; % once per file (not per day)
+    end
+
     %% calculating additional data for exports
-    % create activity data based on time-bins (histograms) will be used for daily activity histograms
-    histEdgeStart=MesDays(1); % begining of first day
-    histEdgeEnd=MesDays(end)+1; % end of last day
-    % the histogram edges of time slots
-    histEdgesT=linspace(histEdgeStart,histEdgeEnd,histEdgeEnd-histEdgeStart+1);
-    % the edges for activities
-    histEdgesAkt=linspace(-0.5,11.5,13); % since the activities range from 0 to 11
-    % find the activity histogram counts
+    % daily activity times (minutes per activity and calendar day)
+    histEdgesT=dataDays(1):dataDays(end)+1;
+    histEdgesAkt=-0.5:1:11.5; % since the activities range from 0 to 11
     histMatrix = round(histcounts2(timeFull,actFull,histEdgesT,histEdgesAkt)/60,2);
     Date=string(datetime(histEdgesT(1:end-1)','ConvertFrom','datenum'),'yyyy-MM-dd');
     histMatT=[table(Date),array2table(histMatrix,'VariableNames',actvtTxts)];
-    
-    % generate 1s events vector
-    % interpolate eventMeta.StartTs to generate the per/sec  Events vector
+
+    % per-second events vector from evntMeta.StartTs
     if length(evntMeta.StartTs)>=2
         evntsFull=interp1(evntMeta.StartTs,1:length(evntMeta.StartTs),timeFull,'previous','extrap');
         evntsFull=evntMeta.Names(evntsFull); % event names in strings
     else
         evntsFull=repmat(evntMeta.Names,[length(timeFull),1]); % event names in strings
     end
-    %% outlier and misclassification detection
-    % no-walking and too-much-other indicates misclassifications due to unfixed orinetation issues
-    if any(noWlkProblem)
-        warning('Possible misclassification due to unfixed-orientation');
-        exitcode=exitcode+100000000;
-    end
-    % if two consecutive days with no-sleep, then it's a problem
-    if strcmpi(statusBdTime,"OK") && ~strcmpi(Settings.SLEEPALG,"off")
-        rle_Si=rle(NoSleepProblem); % do a run length encoding of daily-sleep-interval flag
-        if any(rle_Si{1}==1 & rle_Si{2}>=2)
-            warning('No sleep found for two consecutive days');
-            exitcode=exitcode+200000000;
-        end
-    end
+
     %% export data and figures
-    
-    % export 1s activity table
-    fprintf('%s Now exporting output to files: %s ....\n',string(datetime,"HH:mm:ss.SSS"),out_file);
-    
-    % write detected activity time-series to a file (in every mode, when an output file or folder is given)
-    if matches(opmode,["PROPASS","CLI","ADVANCED"],"IgnoreCase",true)
-        if out_file~=""
-            T_1s=table(timeFull',actFull',stepsFull',svmFull,evntsFull,BD_full',SI_full','VariableNames',varn_1S);
-            if matches(outext,[".csv",".xlsx",".txt",],'IgnoreCase',true)
-                writetable(T_1s,out_file); % save as CSV or Excel table
-            elseif strcmpi(outext,".mat")
-                save(out_file,'T_1s'); % save as matlab binary
-            end
+    % 1s activity table (when an output file or folder is given)
+    if out_file~=""
+        fprintf('%s Now exporting output to files: %s ....\n',string(datetime,"HH:mm:ss.SSS"),out_file);
+        T_1s=table(timeFull',actFull',stepsFull',svmFull,evntsFull,BD_full',SI_full','VariableNames',varn_1S);
+        if matches(outext,[".csv",".xlsx",".txt",],'IgnoreCase',true)
+            writetable(T_1s,out_file); % save as CSV or Excel table
+        elseif strcmpi(outext,".mat")
+            save(out_file,'T_1s'); % save as matlab binary
         end
     end
-    
-    % export daily activity times
+
+    % daily activity times
     if strcmpi(options.daily,"on")
         out_file2=fullfile(outDir,subjectID+"_dailyact.xlsx");
         fprintf('%s Now exporting daily activity times to file: %s ....\n',string(datetime,"HH:mm:ss.SSS"),out_file2);
         writetable(histMatT,out_file2);
     end
-    
-    % export daily activity times
+
+    % weekly activity figures
     if strcmpi(options.vis,"on")
         fprintf('%s Now exporting weekly activity figures to: %s ....\n',string(datetime,"HH:mm:ss.SSS"),outDir);
-        % visualize and export activity and diary-events
-        status = cli_visualize(subjectID,timeFull,actFull,svmFull,BD_full,SI_full,eventsVis,histMatT,Settings,statusBdTime,outDir);
-        if status~=""
-            warning("Visualization error"+newline+status);
+        visStatus = cli_visualize(subjectID,timeFull,actFull,svmFull,BD_full,SI_full,eventsVis,histMatT,Settings,statusBdTime,outDir);
+        if visStatus~=""
+            warning("Visualization error"+newline+visStatus);
+            QC.Vis_Errs="Yes";
         end
     end
+
+    [exitcode,status]=finishWithQC(exitcode,0,0);
+
 catch ME
     warning("Unhandled exception: \n%s",getReport(ME,'extended','hyperlinks','off'));
-    exitcode=exitcode+1;
-    % display elapsed time
-    toc;
-    fprintf("Return code: "+exitcode);
-    pause(10);
-end
-% display elapsed time
-toc;
-if exitcode~=0
-    fprintf("Return code: "+exitcode);
+    QC.Other_Exceptions="Yes";
+    [exitcode,status]=finishWithQC(exitcode+1,5,10);
 end
 
+    function [code,st]=finishWithQC(code,st,pauseSec)
+        % final QC status, QC file, exit status (0 becomes 1 when there are QC warnings)
+        QC.QC_Status=qcStatus(QC,exist('Settings','var') && strcmpi(Settings.CheckSlpInt,"on"));
+        if st==0 && (code~=0 || any(QC{1,qcWarnFlags()}=="Yes"))
+            st=1;
+        end
+        QC.("ProcessTime(s)")=string(round(toc(tmrStart)));
+        QC.ExitCode=string(st);
+        QC.LegacyCode=string(code);
+        if strcmpi(options.qc,"on")
+            try
+                writetable(QC,qcFile);
+                fprintf('%s QC file saved: %s\n',string(datetime,"HH:mm:ss.SSS"),qcFile);
+            catch MEqc
+                warning("QC file could not be saved: %s. %s",qcFile,MEqc.message);
+            end
+        end
+        fprintf('%s QC status: %s\n',string(datetime,"HH:mm:ss.SSS"),QC.QC_Status);
+        toc(tmrStart);
+        [code,st]=cliExit(code,st,pauseSec);
+    end
+end
+
+%% ===== local functions ================================================
+
+function [code,st]=cliExit(code,st,pauseSec)
+% print the exit status (and the deprecated legacy return code); the deployed EXE exits with st
+fprintf("Exit status: %d (legacy return code: %d)\n",st,code);
+if pauseSec>0, pause(pauseSec); end % time to read the console when started from File Explorer
+if isdeployed
+    exit(st);
+end
+end
+
+function QC=newQCRow(subjectID,acc_file,version)
+% one-row QC table: the columns of the QC table of the Actipass GUI (thigh only) and CLI extras
+errFlags=qcErrFlagNames();
+varN=["SubjectID","QC_Status","TotalTime(h)","TimeWorn(h,%)","TimeRot(h,%)","TimeFlip(h,%)","TimeRot90(h,%)", errFlags, ...
+    "Filename","FilePath","DeviceID","S.Freq","CalScale","CalOffst","TimeTrim(h,h)","trimStart","trimEnd","dataStart","dataEnd", ...
+    "ProcessTime(s)","Batch", ...
+    "Cal_Warnings","Calibration","RefPosInfo","ExitCode","LegacyCode"];
+QC=table('Size',[1,length(varN)],'VariableTypes',repmat("string",size(varN)),'VariableNames',varN);
+QC{1,:}="";
+QC{1,[errFlags,"Cal_Warnings"]}="No";
+[~,fn,fe]=fileparts(acc_file);
+QC.SubjectID=subjectID;
+QC.Filename=fn+fe;
+QC.FilePath=acc_file;
+QC.Batch="CLI "+version;
+end
+
+function n=qcErrFlagNames()
+% the status flag columns of the QC table of the Actipass GUI (without trunk/calf)
+n=["AutoFlipRotTrimErrs","NoWalking","TooMuchOther","TooMuchStair","NotEnoughWear",...
+    "NotEnoughSI","RefPos_Errs","DataFile_Errs","AutoCal_Errs","Sensor_Errs","Vis_Errs","BedAlg_Errs",...
+    "Diary_Warnings","RefPos_Warnings","QC_Warnings","Other_Exceptions"];
+end
+
+function n=qcWarnFlags()
+% flags that give exit status 1 (results written, but check the QC file)
+n=[qcErrFlagNames(),"Cal_Warnings"];
+end
+
+function s=qcStatus(QC,checkSlpInt)
+% final QC status as the Actipass GUI: NotOK if an error flag is set, Check if a QC flag is set
+errFlags=["DataFile_Errs","NotEnoughWear","Other_Exceptions"];
+qcFlags=["Sensor_Errs","NoWalking","TooMuchOther","TooMuchStair","AutoFlipRotTrimErrs","BedAlg_Errs"];
+if checkSlpInt
+    qcFlags=[qcFlags,"NotEnoughSI"];
+end
+if any(QC{1,errFlags}=="Yes")
+    s="NotOK";
+elseif any(QC{1,qcFlags}=="Yes")
+    s="Check";
+else
+    s="OK";
+end
+end
+
+function [ftype,devType,frame,err]=fileTypeOf(acc_file,fext)
+% file type (ftype as in the Actipass GUI), device type and axes frame (toActipassFrame) from the extension
+ftype=0; devType=""; frame=""; err="";
+switch lower(fext)
+    case ".cwa",            ftype=1; devType="Axivity";  frame="Axivity";
+    case ".wav",            ftype=2; devType="Axivity";  frame="Axivity";
+    case {".dat",".datx"},  ftype=3; devType="ActivPAL"; frame="ActivPAL";
+    case ".gt3x",           ftype=5; devType="ActiGraph"; frame="ActiGraph";
+    case {".bin",".hex"},   ftype=6; devType="SENS";     frame="SENS";
+    case ".act4",           ftype=8; devType="Acti4";    frame="ActivPAL"; % Acti4 files are already in the Actipass frame
+    case ".xml",            ftype=9; devType="Movisens"; frame="Movisens";
+    case ".csv"
+        fidTmp=fopen(acc_file,'r');
+        headLines=fgetl(fidTmp);
+        fclose(fidTmp);
+        if ~ischar(headLines), headLines=''; end
+        if contains(headLines,"ActiGraph",'IgnoreCase',true)
+            ftype=5; devType="ActiGraph"; frame="ActiGraph";
+        elseif startsWith(headLines,"sep=;",'IgnoreCase',true)
+            ftype=4; devType="ActivPAL"; frame="ActivPAL";
+        elseif startsWith(headLines,"ID=",'IgnoreCase',true)
+            ftype=7; devType="Generic"; frame="GenericCSV";
+        else
+            err="Unknown CSV file-type";
+        end
+    case ".npy"
+        err="ActivPAL .npy files are not supported yet";
+    otherwise
+        err="Unknown accelerometer file-type";
+end
+end
+
+function [time,xyz,TEMP,Fs_Orig,deviceID,devType]=readAccFile(acc_file,ftype,fext)
+% read the whole file: time (datenum), raw xyz (device axes), temperature [t T] (Axivity only),
+% original sample rate, device ID (string, missing if unknown) and device type (Generic CSV only)
+TEMP=[]; devType=""; deviceID=missing;
+switch ftype
+    case 1 % Axivity CWA
+        fprintf('%s Axivity CWA file loading ....\n',string(datetime,"HH:mm:ss.SSS"));
+        info=CWA_readFile(acc_file,'info',1,'useC',1);
+        if info.stop.mtime<=info.start.mtime
+            error('ActiPASS:readCWA','Invalid stop time. Low-battery?');
+        end
+        deviceID=info.deviceId;
+        data=CWA_readFile(acc_file,'packetInfo',info.packetInfo,'useC',1);
+        % remove decreasing timestamps (acc. and temperature timestamps should be increasing)
+        data.AXES=data.AXES(diff(data.AXES(:,1))>0,:);
+        data.TEMP=data.TEMP(diff(data.TEMP(:,1))>0,:);
+        TEMP=data.TEMP;
+        Fs_Orig=round(1/(86400*mean(diff(data.AXES(1:min(1000,size(data.AXES,1)),1)))));
+        time=data.AXES(:,1); xyz=data.AXES(:,2:4);
+    case 2 % Axivity WAV
+        fprintf('%s Axivity WAV file loading ....\n',string(datetime,"HH:mm:ss.SSS"));
+        [data,info,st]=readWAVtoACC(acc_file,'data');
+        if ~strcmpi(st,'OK')
+            error('ActiPASS:readWAV','%s',st);
+        end
+        data.AXES=data.AXES(diff(data.AXES(:,1))>0,:);
+        if isfield(data,'TEMP'), TEMP=data.TEMP; end
+        deviceID=info.deviceId;
+        Fs_Orig=info.sampleRate;
+        time=data.AXES(:,1); xyz=data.AXES(:,2:4);
+    case 3 % ActivPAL datx
+        fprintf('%s ActivPAL 3 DATX file loading ....\n',string(datetime,"HH:mm:ss.SSS"));
+        d=readActivPAL(char(acc_file));
+        deviceID=d.meta.deviceID;
+        Fs_Orig=d.meta.hz;
+        time=datenum(d.signals.dateTime); xyz=d.signals{:,2:4};
+    otherwise % file types read into [time x y z]
+        switch ftype
+            case 4
+                fprintf('%s ActivPAL CSV file loading ....\n',string(datetime,"HH:mm:ss.SSS"));
+                [data,Fs_Orig,deviceID]=readActivPALcsv(acc_file);
+            case 5
+                if strcmpi(fext,".gt3x")
+                    fprintf('%s ActiGraph GT3X file loading ....\n',string(datetime,"HH:mm:ss.SSS"));
+                    [data,Fs_Orig,deviceID]=readActGT3x(acc_file);
+                else
+                    fprintf('%s ActiGraph CSV file loading ....\n',string(datetime,"HH:mm:ss.SSS"));
+                    [data,Fs_Orig,deviceID]=readActGT3xcsv(acc_file);
+                end
+            case 6
+                fprintf('%s SENS Motion bin/hex file loading ....\n',string(datetime,"HH:mm:ss.SSS"));
+                [data,Fs_Orig,deviceID]=readSENSBin(acc_file);
+            case 7
+                fprintf('%s Generic CSV file loading ....\n',string(datetime,"HH:mm:ss.SSS"));
+                [data,Fs_Orig,deviceID,devType]=readGenericCSV(acc_file);
+            case 8
+                fprintf('%s Acti4 binary file loading ....\n',string(datetime,"HH:mm:ss.SSS"));
+                [data,Fs_Orig,deviceID]=readActi4(acc_file);
+            case 9
+                fprintf('%s Movisens binary file loading ....\n',string(datetime,"HH:mm:ss.SSS"));
+                [data,Fs_Orig,deviceID]=readMovisensBin(acc_file);
+        end
+        time=data(:,1); xyz=data(:,2:4);
+end
+deviceID=deviceIdString(deviceID);
+devType=string(devType);
+if ismissing(devType), devType=""; end
+end
+
+function [mtStart,mtEnd,startFound,stopFound]=diaryWindow(diaryEntry,time)
+% processing window: the first diary Start (and the first Stop after it) within the data, else the
+% data start/end; whole seconds (the activity detection expects them)
+dStart=datenum(diaryEntry.StartT);
+dEnd=datenum(diaryEntry.StopT);
+okStarts=dStart < time(end) & dStart > time(1);
+okStops=dEnd < time(end) & dEnd > time(1);
+dStart=dStart(find(okStarts,1,'first'));
+if ~isempty(dStart)
+    dEnd=dEnd(find(okStops & dEnd>dStart,1,'first'));
+else
+    dEnd=dEnd(find(okStops,1,'first'));
+end
+startFound=~isempty(dStart);
+stopFound=~isempty(dEnd);
+if startFound, mtStart=round(dStart*86400)/86400; else, mtStart=round(time(1)*86400)/86400; end
+if stopFound, mtEnd=round(dEnd*86400)/86400; else, mtEnd=round(time(end)*86400)/86400; end
+end
+
+function [AXES,cal]=calibrateAcc(AXES,deviceID,calFile,method,isWAV)
+% calibration as the Actipass GUI (simplified):
+%   method "file": values of this device from the calibration file (readCalFile), else auto-calibration
+%   method "auto": auto-calibration (AutoCalibrate); not for WAV files (assumed to be calibrated)
+%   method "off" : none
+% cal: applied ("file","auto","none"), scale, offset, info (text for the QC file), warn (calibration
+% file problems), autoErr/autoStatus/sensErr (auto-calibration failed)
+cal=struct('applied',"none",'scale',[],'offset',[],'info',"none",'warn',"",'autoErr',false,'autoStatus',"",'sensErr',false);
+method=lower(string(method));
+if method=="file"
+    if calFile==""
+        cal.warn="CALMETHOD is 'file' but no calibration file is given (option cal). Auto-calibration is used.";
+    elseif ~isfile(calFile)
+        cal.warn="Calibration file not found: "+calFile+". Auto-calibration is used.";
+    else
+        try
+            calStruct=readCalFile(calFile);
+            if ismissing(deviceID)
+                cal.warn="Device ID not found in the accelerometer file. Auto-calibration is used.";
+            else
+                calRow=find(deviceKey([calStruct.DeviceID])==deviceKey(deviceID));
+                if isempty(calRow)
+                    cal.warn="No calibration data for device "+deviceID+". Auto-calibration is used.";
+                else
+                    cal.offset=[mean([calStruct(calRow).X_offst]),mean([calStruct(calRow).Y_offst]),mean([calStruct(calRow).Z_offst])];
+                    cal.scale=[mean([calStruct(calRow).X_scale]),mean([calStruct(calRow).Y_scale]),mean([calStruct(calRow).Z_scale])];
+                    AXES(:,2:4)=AXES(:,2:4).*cal.scale+cal.offset;
+                    cal.applied="file";
+                    cal.info="file";
+                    fprintf('\t Calibration data for device %s applied from file.\n',deviceID);
+                end
+            end
+        catch ME
+            cal.warn="Error reading calibration file "+calFile+": "+ME.message+". Auto-calibration is used.";
+        end
+    end
+end
+if method=="auto" || (method=="file" && cal.applied=="none")
+    if isWAV
+        cal.info="none (WAV: assumed calibrated)";
+        fprintf('\t Auto-calibration skipped: WAV files are assumed to be already calibrated.\n');
+    else
+        [AXES,scale,offset,st,wn,sensErr]=AutoCalibrate(AXES);
+        if isempty(st)
+            cal.applied="auto"; cal.info="auto"; cal.scale=scale; cal.offset=offset;
+            if ~isempty(wn), fprintf('\t AutoCal: %s\n',wn); end
+        else
+            cal.autoErr=true; cal.autoStatus=string(st); cal.sensErr=sensErr; cal.info="auto (failed)";
+        end
+    end
+end
+end
+
+function [dataDays,dayStartTimes,dayEndTimes]=dayIntervals(AXES)
+% calendar days of the data and, per day, the processing window (the day +-3 h, within the data);
+% a day with less than 30 s of data at either end of the recording is not counted (as the Actipass GUI)
+startTime=AXES(1,1);
+flrStartTime=floor(startTime+30/86400);
+if floor(startTime) < flrStartTime
+    startTime=flrStartTime;
+end
+endTime=AXES(end,1);
+flrEndTime=floor(endTime-30/86400);
+if floor(endTime)>flrEndTime
+    endTime=flrEndTime+1;
+end
+dataDays=flrStartTime:flrEndTime;
+dayStartTimes=max(dataDays-0.125,startTime);
+dayEndTimes=min(dataDays+1.125,endTime);
+end
+
+function id=deviceIdString(raw)
+% device ID as a string scalar, whatever type a file reader returns (as the Actipass GUI)
+if isempty(raw)
+    id=string(missing);
+elseif isnumeric(raw)
+    x=double(raw(1));
+    if isnan(x)
+        id=string(missing);
+    elseif x==round(x)
+        id=string(sprintf('%.0f',x));
+    else
+        id=string(x);
+    end
+else
+    id=strtrim(string(raw));
+    id=id(1);
+    if ~ismissing(id) && id==""
+        id=string(missing);
+    end
+end
+end
+
+function k=deviceKey(ids)
+% key for matching device IDs with calibration rows: upper case, no leading zeros in all-digit IDs
+k=upper(string(ids));
+ok=~ismissing(k);
+k(ok)=regexprep(k(ok),'^0+(?=\d+$)','');
 end

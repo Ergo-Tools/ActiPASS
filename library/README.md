@@ -16,7 +16,7 @@ non-wear, orientation checks, synchronisation, figures and small helpers.
 | [`readAPBin.m`](readAPBin.m), [`writeAPBin.m`](writeAPBin.m) | Read and write Actipass binary tables (`.bin`, e.g. `<ID> - PAEE.bin` of the raw+posture algorithm) |
 | [`AutoCalibrate.m`](AutoCalibrate.m) | Automatic calibration of triaxial accelerometer data |
 | [`CalibrateData.m`](CalibrateData.m) | Applies calibration coefficients (from the calibration file or auto-calibration) |
-| [`toActipassFrame.m`](toActipassFrame.m) | Maps the raw axes of a device to the Actipass frame |
+| [`toActipassFrame.m`](toActipassFrame.m) | Maps the raw axes of a device and its placement on the thigh (front, right or left side) to the Actipass frame |
 | [`ChangeAxes.m`](ChangeAxes.m) | Changes the raw data for orientation (flipped, rotated) and device type |
 | [`resampleAcc.m`](resampleAcc.m) | Resamples accelerometer data to an evenly spaced time axis |
 | [`FindAnglesAndVM.m`](FindAnglesAndVM.m) | Angles (6 Hz low-pass), vector magnitude and normalised acceleration |
