@@ -3,7 +3,7 @@
 
 **Actipass - Thigh accelerometer data processing software**
 
-Copyright 2020-2025 by Pasan Hettiarachchi & Peter Johansson
+Copyright 2020-2026 by Pasan Hettiarachchi & Peter Johansson
 
 This program is distributed in the hope that it will be useful,
 but WITHOUT ANY WARRANTY; without even the implied warranty of
