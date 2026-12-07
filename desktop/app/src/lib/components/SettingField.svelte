@@ -1,13 +1,15 @@
 <script lang="ts">
   // One setting of settings.schema.json: label, control, unit, help, "changed from default", error.
   // SPDX-License-Identifier: GPL-3.0-or-later
-  import type { SchemaField, SettingValue } from "../batch.svelte";
+  import { choiceEnabled, type SchemaField, type SettingValue } from "../batch.svelte";
   import HelpLink from "./HelpLink.svelte";
 
-  let { field, value, def, disabled = false, lockedText = "", error = "", onchange }: {
+  let { field, value, def, settings, disabled = false, lockedText = "", error = "", onchange }: {
     field: SchemaField;
     value: SettingValue | undefined;
     def: SettingValue | undefined;
+    /** all current settings (for choices with enableIf conditions) */
+    settings?: Record<string, SettingValue>;
     disabled?: boolean;
     lockedText?: string;
     error?: string;
@@ -40,7 +42,10 @@
     <div class="control">
       {#if field.type === "choice"}
         <select {id} value={String(value ?? "")} {disabled} onchange={(e) => onchange(e.currentTarget.value)}>
-          {#each field.choices ?? [] as c}<option value={c.value}>{c.label ?? c.value}</option>{/each}
+          {#each field.choices ?? [] as c}
+            {@const ok = choiceEnabled(c, settings)}
+            <option value={c.value} disabled={!ok}>{c.label ?? c.value}{!ok && c.needs ? ` (needs ${c.needs})` : ""}</option>
+          {/each}
         </select>
       {:else if field.type === "number"}
         <input {id} type="number" value={value as number} min={field.min} max={field.max} step={field.step ?? "any"} {disabled}

@@ -64,7 +64,8 @@ export interface SchemaField {
   section: string;
   label: string;
   type: "choice" | "bool" | "number" | "text" | "multi";
-  choices?: { value: string; label?: string }[];
+  /** enableIf: the choice can be chosen only when all conditions hold (needs: what it needs, shown when it cannot) */
+  choices?: { value: string; label?: string; enableIf?: ShowIf[]; needs?: string }[];
   min?: number;
   max?: number;
   step?: number;
@@ -180,6 +181,12 @@ export function fieldVisible(f: { showIf?: ShowIf }, s: Record<string, SettingVa
   if (f.showIf.in) return f.showIf.in.includes(v);
   if (f.showIf.notIn) return !f.showIf.notIn.includes(v);
   return true;
+}
+
+/** a choice can be chosen with the current settings: all its enableIf conditions hold (the engine
+ *  applies the same rules when settings change, checkProcessSettings) */
+export function choiceEnabled(c: { enableIf?: ShowIf[] }, s: Record<string, SettingValue> | undefined): boolean {
+  return (c.enableIf ?? []).every((cond) => fieldVisible({ showIf: cond }, s));
 }
 
 export async function scanFiles(files: string[]) {

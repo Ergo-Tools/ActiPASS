@@ -22,7 +22,8 @@
     if (warnings.length && !(await ask("Please check before starting:\n\n" + warnings.map((w) => "• " + w.text).join("\n") +
       "\n\nStart the batch anyway?", { title: "Actipass batch processing", kind: "warning", okLabel: "Start", cancelLabel: "Cancel" }))) return;
     const n = batch.scan?.rows.length ?? 0;
-    if (n > 10) {
+    // only for long batches (about 15 min or more with the thigh only; 18 s per 7-day file measured)
+    if (n >= 50) {
       const ok = await ask(`You are about to start an Actipass batch process with ${n} files. This can take a long time. ` +
         "Make sure all settings are correct before proceeding.", { title: "Actipass batch processing", kind: "info", okLabel: "Proceed", cancelLabel: "Cancel" });
       if (!ok) return;

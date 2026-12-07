@@ -10,6 +10,7 @@ function [exitcode, status] = actipass_cli(acc_file,options)
 %              3 accelerometer file missing, unsupported or unreadable
 %              4 no data to analyse (e.g. less than a day after trimming)
 %              5 unhandled exception
+%              6 no valid licence (cli_licence)
 %   exitcode : the legacy decimal return code (deprecated, see ReadMe_CLI.txt)
 %
 % SPDX-License-Identifier: GPL-3.0-or-later
@@ -101,7 +102,7 @@ arguments
 end
 
 %% intialize actipass_cli
-version="2026.12.4"; % actipass_cli version string
+version="2026.12.5"; % actipass_cli version string
 exitcode=0; % legacy decimal return code (deprecated)
 status=0;   % exit status (process exit code when deployed)
 
@@ -210,6 +211,21 @@ appDDir=fullfile(getenv('APPDATA'),'ActiPASS');
 ParamsConfig=fullfile(appDDir,'AktDetect_UI.conf');
 ActiPASSConfig=fullfile(appDDir,'Actipass_UI.conf');
 
+% licence (cli_licence): the binaries distributed by the developers need a valid Actipass licence; the
+% public source has a cli_licence.m without a licence check (own builds with your own MATLAB)
+lic=cli_licence(appDDir);
+if ~lic.valid
+    warning("Actipass CLI does not run without a valid licence. %s",lic.text);
+    [exitcode,status]=cliExit(exitcode,6,10);
+    return;
+end
+fprintf('%s %s\n',string(datetime,"HH:mm:ss.SSS"),lic.text);
+% a ProPASS licence allows the default settings only
+if lic.mode=="PROPASS" && matches(opmode,["ADVANCED","CLI"],"IgnoreCase",true)
+    warning("Mode %s needs a CLI or ADVANCED licence: ProPASS mode (default settings) is used.",opmode);
+    opmode="PROPASS";
+end
+
 % the QC table (one row, the same column names as the QC table of the Actipass GUI)
 QC=newQCRow(subjectID,acc_file,version);
 qcFile=fullfile(outDir,subjectID+"_actipass_QC.csv");
@@ -243,6 +259,12 @@ try
     if matches(Settings.CADALG,["Wavelet1","Wavelet2"])
         warning("Cadence algorithm %s is not available in the CLI. FFT is used.",Settings.CADALG);
         Settings.CADALG="FFT";
+    end
+    % lying, time-in-bed, sleep and non-wear-correction settings that do not work together (as the
+    % Actipass GUI); the CLI has no trunk accelerometer, so trunk lying becomes auto
+    [Settings,depMsgs] = checkProcessSettings(Settings,struct("hasTrunk",false));
+    for itrMsg=1:numel(depMsgs)
+        warning('%s',depMsgs(itrMsg));
     end
 
     % define important parameters not loaded from config files
@@ -593,6 +615,8 @@ try
     if ~det.Bedtime, dailyT.TimeInBed(:)=NaN; end
     if ~det.Sleep, dailyT{:,["SleepInt","SlpIBD"]}=NaN; end
     if ~det.LieStill, dailyT.LieStill(:)=NaN; end
+    % no lying algorithm: sitting and lying are not told apart (only SitLie)
+    if strcmpi(Settings.LIEALG,"off"), dailyT{:,["Lie","Sit"]}=NaN; end
 
     % per-second events vector from evntMeta.StartTs
     if length(evntMeta.StartTs)>=2

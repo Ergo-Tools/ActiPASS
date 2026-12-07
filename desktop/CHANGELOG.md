@@ -1,5 +1,30 @@
 # Actipass desktop app: change log
 
+## 2026.12.5-alpha (not released)
+
+Released together with the classic Actipass app 2026.12.5.
+
+Changes:
+1. Settings: lying, time-in-bed, sleep and non-wear-correction choices that do not work together are greyed
+   out with what they need (schema: `enableIf` and `needs` per choice), and when a setting changes the engine
+   changes the others to match, with a message in the log (as the classic app; see ChangeLog.txt). The
+   time-in-bed algorithm is now shown before the sleep algorithm.
+2. Without a lying algorithm, Sit and Lie are empty (NaN) in the daily QC table and the statistics (engine,
+   shared with the classic app).
+3. Fixed (engine, shared with the classic app): the non-wear correction "lying" now also uses lying-based
+   night periods with the default lying algorithm "auto"; "extra" with algA or algB no longer stops with an error.
+4. SvelteKit 3.4.1 and adapter-static 4.0.1 (from 2.70.4 and 3.0.11): npm audit reported a high-severity
+   advisory for SvelteKit 2 (server-side features the app does not use) with no fix within version 2.
+   The SvelteKit configuration moved from svelte.config.js to vite.config.js, `$lib` imports are now
+   `#lib` (package.json "imports"), and tsconfig.json extends `$app/tsconfig`. npm audit: 0 vulnerabilities.
+5. Statistics: "Generate statistics" first checks the run (new request `stats.check`, the checks of
+   stats/genStats.m: stats/checkStatsRun.m): errors (e.g. no master QC table, a master table open in Excel) are shown
+   without starting, warnings (e.g. IDs left out because their files are missing, batches processed with
+   different settings, stat domains without diary events) are listed with a question whether to continue.
+   Statistics settings that do not work together (individual RMR, bouts without variables) are changed
+   with a message in the log when a setting changes.
+6. Process: the "can take a long time" question is asked only from 50 files (was 11).
+
 ## 2026.12.4-alpha (2026-12-06)
 
 Released together with the classic Actipass app 2026.12.4.

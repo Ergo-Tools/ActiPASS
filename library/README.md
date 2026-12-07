@@ -8,6 +8,7 @@ non-wear, orientation checks, synchronisation, figures and small helpers.
 | File | What it does |
 |---|---|
 | [`LoadSettings.m`](LoadSettings.m) | Default settings and algorithm parameters, and reading them from the JSON config files |
+| [`checkProcessSettings.m`](checkProcessSettings.m) | Makes the lying, time-in-bed, sleep and non-wear-correction settings consistent (changes combinations that do not work together, with a message) |
 | [`open_accfiles.m`](open_accfiles.m) | Information about the chosen accelerometer files (type, subject IDs, trunk/calf files) |
 | [`open_diary.m`](open_diary.m) | Reads an Actipass diary for given subject IDs |
 | [`readCalFile.m`](readCalFile.m) | Reads a device calibration file (device IDs as text) |

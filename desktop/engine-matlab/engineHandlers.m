@@ -28,6 +28,7 @@ h('licence.request') = @(p, c) cmd_licence(p, c, "request");
 h('licence.install') = @(p, c) cmd_licence(p, c, "install");
 h('files.scan')      = @cmd_files_scan;
 h('batch.run')       = @cmd_batch_run;
-h('stats.run')       = @cmd_stats_run;
+h('stats.run')       = @(p, c) cmd_stats_run(p, c, "run");
+h('stats.check')     = @(p, c) cmd_stats_run(p, c, "check");
 h('debug.demoJob')   = @cmd_debug_demoJob;
 end

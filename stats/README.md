@@ -5,6 +5,9 @@
 | File | What it does |
 |---|---|
 | [`genStats.m`](genStats.m) | Main function of the stats generation: reads the master QC table and per-second data, writes the tables |
+| [`checkStatsRun.m`](checkStatsRun.m) | Checks before a stats run: master QC table, selected IDs, batch settings and project files (errors, warnings, IDs left out) |
+| [`checkStatsSettings.m`](checkStatsSettings.m) | Makes the statistics settings consistent (individual RMR, bouts) |
+| [`statsTablesInfo.m`](statsTablesInfo.m) | Remembers the settings that made the master stats tables (Actipass_StatsTables.json) and compares them before the next run |
 | [`genDlyTable.m`](genDlyTable.m) | Daily tables (ProPASS format and long format) |
 | [`genEventTable.m`](genEventTable.m) | Event (diary interval) based tables |
 | [`genVariables.m`](genVariables.m) | Variables of one activity for a segment (a day or an event) |

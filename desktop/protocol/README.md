@@ -408,12 +408,24 @@ Params:
 | `batch` | Batch name for "selected batch only"; `""` or missing: all batches. |
 | `epochCSV` | Save epoch level time series: `"No"` (default), `"1s"`, `"10s"`, `"60s"` (to `<project>/epoch_data`). |
 | `persFile` | Personal data table (SubjectID, Age, Sex, Height, Weight; CSV or Excel), needed when the setting `PERSDATA` is on; default: the project's last one. |
+| `warningsShown` | `true`: the warnings of `stats.check` were shown before the run; they are not logged again. |
 
 Progress: job `stats.run`; warnings appear as `log` with level `warning`.
 
 Result: `status` (`"OK"`), `elapsedSec`, `warnings` (array of texts, e.g. incompatible tables that
 were backed up), `tables` (paths of the master statistics tables that exist for the chosen table
 format).
+
+### `stats.check`
+
+The checks `stats.run` does before processing any ID, without running it: the statistics settings
+(`checkStatsSettings`) and the master QC table, the selected IDs, the processing settings of their
+batches and the project files (`checkStatsRun`). Changes nothing. Params as `stats.run`.
+
+Result: `errors` (array of texts: the run cannot start, e.g. no master QC table, a master statistics
+table open in another program), `warnings` (array of texts: e.g. IDs left out because their files are
+missing, batches processed with different settings, stat domains without diary events, a master table
+made with other column-changing settings), `numIDs` (IDs that will be processed), `skipIDs` (IDs left out).
 
 ### `debug.demoJob`
 

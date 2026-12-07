@@ -1,3 +1,56 @@
+Actipass Version 2026.12.5 (not released)
+#############################################
+
+Changes:
+1. Lying, time-in-bed, sleep and non-wear-correction settings that do not work together are changed, with a
+   message (new library/checkProcessSettings.m; used by library/LoadSettings.m, the processing before a
+   batch, the options GUI, the desktop app and the CLI). After activity detection, sitting and lying are one
+   posture; only a lying algorithm tells them apart, and the automatic time-in-bed filters lying:
+   - Lying algorithm "trunk" needs a trunk accelerometer (otherwise "auto", as before in the GUI).
+   - Lying algorithm "diary": the time-in-bed is "diary" too (the diary bed periods are lying).
+   - Time-in-bed "auto1"/"auto2" need a lying algorithm (auto, algA, algB, trunk); with lying "off" only
+     "diary" or "off" (otherwise "off").
+   - Sleep "In-Bed" needs a time-in-bed; "InOut-Bed" also needs a lying algorithm (otherwise "In-Bed", or
+     "off" without time-in-bed); "diary" needs the diary time-in-bed (as before).
+   - Non-wear correction "lying" needs lying algorithm auto, algA or algB (otherwise "fixed", which is what
+     it did before).
+2. Without a lying algorithm (lying "off", or "trunk" without trunk data), Sit and Lie (and their bout
+   variables) are empty (NaN) in the daily QC table (timeSit, timeLie) and the statistics
+   (stats/genVariables.m); SitLie is given. The QC figures show the Sit/Lie time
+   (library/VisualizeActvts.m). Projects must be reprocessed for the statistics.
+3. Fixed (library/ProcessNonWearAndBedtime.m): the non-wear correction "lying" used lying-based night
+   periods only with lying algorithm algA or algB, not with the default "auto": with the default settings it
+   behaved as "fixed" (night 22:00-08:00 outside diary bed periods). Now "auto" is included, which can change
+   non-wear (and so all results) of default-settings projects. The non-wear correction "extra" with lying
+   algorithm algA or algB stopped with an error; it now works as described.
+   Tested on 121 thigh files with ProPASS settings: non-wear changed on 3 of 996 days with a diary
+   (+1.1 h in total) and on 8 of 999 days without a diary (+2.1 h); no day QC status or number of valid
+   days changed.
+4. The options GUI: the bedtime algorithm is now called "Time-in-bed Alg".
+5. Actipass CLI 2026.12.5 (cli/): the same settings guard (trunk lying becomes auto: the CLI has no trunk
+   accelerometer), the non-wear correction fix, and Lie and Sit empty in the daily table when the lying
+   algorithm is off. The binaries distributed by the developers need a valid Actipass licence (exit status
+   6 without one). Builds from this public source do not check a licence (cli/cli_licence.m).
+6. Statistics: checks before any ID is processed (new stats/checkStatsRun.m, called by stats/genStats.m;
+   the GUI and the desktop app show its warnings and ask before generating):
+   - Stops the run: no master QC table; the selected batch has no IDs in it; no IDs after the QC filter;
+     calf/trunk on without calf/trunk data; trunk event table format conflict (as before); a master stats
+     table open in another program (e.g. Excel), which before failed only at the end of the run.
+   - IDs whose per-second data or metadata are missing (e.g. output deleted) are left out with a warning
+     (before, the run stopped at that ID). IDs without raw+posture output, when that intensity algorithm is
+     chosen, are also left out with a warning (before, the run did not start).
+   - Warnings: batches processed with different settings (Actipass version, lying, time-in-bed, sleep,
+     non-wear correction, intensity, cadence algorithm); batches without a settings file; Lie/Sit bout
+     variables when some IDs had no lying detection; stat domains without matching diary events; batches
+     processed with trunk or calf while it is off in the stats (as before); a master stats table made with
+     other column-changing settings, which is backed up and replaced if its columns differ (the settings that
+     made each master table are saved in <project>/Actipass_StatsTables.json, new stats/statsTablesInfo.m).
+   - Statistics settings that do not work together are changed with a message (new
+     stats/checkStatsSettings.m): individual RMR needs personal data and the raw+posture intensity
+     algorithm; bouts need bout variables.
+   Statistics results are unchanged (checked on 121 IDs).
+7. GUI: the "can take a long time" question before processing is asked only from 50 files (was 11).
+
 Actipass Version 2026.12.4 (2026-12-06)
 #############################################
 

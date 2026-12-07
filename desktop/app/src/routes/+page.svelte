@@ -1,30 +1,30 @@
 <script lang="ts">
   // SPDX-License-Identifier: GPL-3.0-or-later
   import { onMount, tick } from "svelte";
-  import { nav } from "$lib/nav.svelte";
-  import Sidebar from "$lib/components/Sidebar.svelte";
-  import TopBar from "$lib/components/TopBar.svelte";
-  import LogStrip from "$lib/components/LogStrip.svelte";
-  import ProjectStage from "$lib/stages/ProjectStage.svelte";
-  import EngineStage from "$lib/stages/EngineStage.svelte";
-  import PlaceholderStage from "$lib/stages/PlaceholderStage.svelte";
-  import DataStage from "$lib/stages/DataStage.svelte";
-  import DiaryStage from "$lib/stages/DiaryStage.svelte";
-  import ProcessStage from "$lib/stages/ProcessStage.svelte";
-  import SettingsStage from "$lib/stages/SettingsStage.svelte";
-  import StatsStage from "$lib/stages/StatsStage.svelte";
-  import AboutStage from "$lib/stages/AboutStage.svelte";
-  import QcStage from "$lib/stages/QcStage.svelte";
-  import ToolsStage from "$lib/stages/ToolsStage.svelte";
-  import { stages, type StageId } from "$lib/stages";
-  import { initEngine, addLog, clearLogs, engine } from "$lib/engine.svelte";
-  import { batch, loadSettings, settingsProjectDir, scanKey, scanFiles, resetBatchInputs, settingsUi } from "$lib/batch.svelte";
-  import { resetQc } from "$lib/qc.svelte";
-  import { project } from "$lib/project.svelte";
-  import LicenceBanner from "$lib/components/LicenceBanner.svelte";
-  import EngineBanner from "$lib/components/EngineBanner.svelte";
-  import LicenceDialog from "$lib/components/LicenceDialog.svelte";
-  import { licenceWarning } from "$lib/licence";
+  import { nav } from "#lib/nav.svelte.ts";
+  import Sidebar from "#lib/components/Sidebar.svelte";
+  import TopBar from "#lib/components/TopBar.svelte";
+  import LogStrip from "#lib/components/LogStrip.svelte";
+  import ProjectStage from "#lib/stages/ProjectStage.svelte";
+  import EngineStage from "#lib/stages/EngineStage.svelte";
+  import PlaceholderStage from "#lib/stages/PlaceholderStage.svelte";
+  import DataStage from "#lib/stages/DataStage.svelte";
+  import DiaryStage from "#lib/stages/DiaryStage.svelte";
+  import ProcessStage from "#lib/stages/ProcessStage.svelte";
+  import SettingsStage from "#lib/stages/SettingsStage.svelte";
+  import StatsStage from "#lib/stages/StatsStage.svelte";
+  import AboutStage from "#lib/stages/AboutStage.svelte";
+  import QcStage from "#lib/stages/QcStage.svelte";
+  import ToolsStage from "#lib/stages/ToolsStage.svelte";
+  import { stages, type StageId } from "#lib/stages.ts";
+  import { initEngine, addLog, clearLogs, engine } from "#lib/engine.svelte.ts";
+  import { batch, loadSettings, settingsProjectDir, scanKey, scanFiles, resetBatchInputs, settingsUi } from "#lib/batch.svelte.ts";
+  import { resetQc } from "#lib/qc.svelte.ts";
+  import { project } from "#lib/project.svelte.ts";
+  import LicenceBanner from "#lib/components/LicenceBanner.svelte";
+  import EngineBanner from "#lib/components/EngineBanner.svelte";
+  import LicenceDialog from "#lib/components/LicenceDialog.svelte";
+  import { licenceWarning } from "#lib/licence.ts";
 
   // the licence warning (evaluation mode, expiring soon) also goes to the log, once
   let loggedLicence = "";

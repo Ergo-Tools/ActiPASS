@@ -1,4 +1,4 @@
-function [Settings,ParamsAP] = LoadSettings(ActiPASSConfig,ParamsConfig)
+function [Settings,ParamsAP,depMsgs] = LoadSettings(ActiPASSConfig,ParamsConfig)
 %LOADSETTINGS Load settings related to ActiPASS-GUI, Workflow and algorithms
 
 % Input:
@@ -10,6 +10,8 @@ function [Settings,ParamsAP] = LoadSettings(ActiPASSConfig,ParamsConfig)
 %             If empty ActiPASSConfig is given, default settings are returned
 %   ParamsAP: A structure with algorithm specific parameters and cut-offs.
 %             If empty ParamsConfig is given, default settings are returned
+%   depMsgs: messages for lying, time-in-bed, sleep and non-wear-correction settings that were changed
+%            because they do not work together (checkProcessSettings); empty when nothing changed
 
 % Copyright (c) 2021, Pasan Hettiarachchi .
 % All rights reserved.
@@ -663,6 +665,12 @@ if ~isfield(Settings,'TblFormat')|| ismissing( Settings.TblFormat) || ...
         ~matches(Settings.TblFormat,["Daily","Events","EventsNoBreak","Daily+Events","Hourly"])
     % output table format of stat generation - default- Horizontal
     Settings.TblFormat="Daily";
+end
+
+% processing settings that do not work together (lying, time-in-bed, sleep, non-wear correction)
+[Settings,depMsgs] = checkProcessSettings(Settings);
+for itrMsg=1:numel(depMsgs)
+    warning('ActiPASS:LoadSettings:settingChanged','%s',depMsgs(itrMsg));
 end
 
 end

@@ -20,7 +20,7 @@ actipass_cli.exe --add-to-sendto
     - add actipass_cli.exe to the Windows SendTo folder as a shortcut
 
 Exit status: 0 done, 1 done with QC warnings (see the QC file), 2 invalid arguments, 3 file missing/unsupported/
-unreadable, 4 no data to analyse, 5 unhandled exception. See --help.
+unreadable, 4 no data to analyse, 5 unhandled exception, 6 no valid licence. See --help.
 
 Examples:
 * actipass_cli.exe "C:\Users\UNAME\Desktop\testdata.csv"

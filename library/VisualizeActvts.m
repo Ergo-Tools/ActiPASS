@@ -228,6 +228,10 @@ try
         dayIndDT=find(dateshift(datetime(dailyTable.Start),'start','day')==visDays(itr));
         
         timeAkts=dailyTable{dayIndDT,dlTActTxt};
+        % without lying detection Sit and Lie are NaN (not told apart): show the sit/lie time
+        if isnan(timeAkts(3))
+            timeAkts(3)=dailyTable.timeSitLie(dayIndDT);
+        end
         % find the indices of activity transitions
         diffAkts=find(diff([0;dayAkts;0])~=0);
         % find the number of activity bouts (consecutive periods of the same activity)

@@ -5,8 +5,8 @@
   import HelpLink from "../components/HelpLink.svelte";
   import { manual } from "../help";
   import { revealItemInDir } from "@tauri-apps/plugin-opener";
-  import { open } from "@tauri-apps/plugin-dialog";
-  import { engine, runJob, cancelJob, addLog, errorText, CANCELED, type RpcError } from "../engine.svelte";
+  import { open, ask } from "@tauri-apps/plugin-dialog";
+  import { engine, request, runJob, cancelJob, addLog, errorText, CANCELED, type RpcError } from "../engine.svelte";
   import { project } from "../project.svelte";
   import { batch, settingsProjectDir } from "../batch.svelte";
   import SettingsSections from "../components/SettingsSections.svelte";
@@ -15,6 +15,8 @@
   import { goTo } from "../nav.svelte";
 
   interface StatsResult { status: string; elapsedSec: number; warnings: string[]; tables: string[] }
+  interface StatsCheck { errors: string[]; warnings: string[]; numIDs: number; skipIDs: string[] }
+  let checking = $state(false);
 
   let connected = $derived(engine.status.state === "connected");
   let s = $derived(batch.info?.settings);
@@ -55,13 +57,34 @@
   async function run() {
     result = null;
     error = "";
+    const params = {
+      projectDir: settingsProjectDir(),
+      batch: scope === "batch" ? project.batch : "",
+      epochCSV: epoch,
+      ...(persOn ? { persFile } : {}),
+    };
     try {
-      result = await runJob<StatsResult>("stats.run", {
-        projectDir: settingsProjectDir(),
-        batch: scope === "batch" ? project.batch : "",
-        epochCSV: epoch,
-        ...(persOn ? { persFile } : {}),
-      });
+      // pre-flight check (stats.check): errors stop here, warnings are confirmed before the run
+      checking = true;
+      let chk: StatsCheck;
+      try {
+        chk = await request<StatsCheck>("stats.check", params);
+      } finally {
+        checking = false;
+      }
+      if (chk.errors.length) {
+        error = chk.errors.join("\n");
+        addLog("error", error);
+        return;
+      }
+      if (chk.warnings.length) {
+        for (const w of chk.warnings) addLog("warning", w);
+        const ok = await ask(`Statistics for ${chk.numIDs} ID(s). Please check:\n\n` +
+          chk.warnings.map((w) => "• " + w).join("\n\n") + "\n\nGenerate the statistics anyway?",
+          { title: "Actipass statistics", kind: "warning", okLabel: "Generate", cancelLabel: "Cancel" });
+        if (!ok) return;
+      }
+      result = await runJob<StatsResult>("stats.run", { ...params, warningsShown: true });
     } catch (e) {
       const err = e as RpcError;
       error = err?.code === CANCELED ? "Statistics generation canceled" : errorText(e);
@@ -108,7 +131,7 @@
       <button class="link" onclick={() => goTo("settings", "stats")}>Statistics options…</button></p>
     {#if blocked}<p class="warn">{blocked}</p>{/if}
     <div class="row">
-      <button class="primary" onclick={run} disabled={!!blocked || running || otherJob}>Generate statistics</button>
+      <button class="primary" onclick={run} disabled={!!blocked || running || checking || otherJob}>{checking ? "Checking…" : "Generate statistics"}</button>
       <button class="danger" onclick={cancelJob} disabled={!running}>Cancel</button>
       {#if otherJob}<span class="muted">Another job is running ({engine.busy}).</span>{/if}
     </div>

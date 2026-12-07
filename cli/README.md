@@ -15,6 +15,7 @@ results, it is recommended to use the full Actipass (desktop or classic app). Se
 | [`cli_weekly_plots.m`](cli_weekly_plots.m) | Weekly activity preview figures |
 | [`cli_add_to_sendto.m`](cli_add_to_sendto.m) | Adds actipass_cli.exe to the Windows Send To menu |
 | [`getInstalledExePath.m`](getInstalledExePath.m) | Path of the running (compiled) program |
+| [`cli_licence.m`](cli_licence.m) | Licence check: none in builds from this source (the binaries distributed by the developers check an Actipass licence) |
 
 The CLI uses the functions in `../algorithms`, `../library` and `../utils`.
 

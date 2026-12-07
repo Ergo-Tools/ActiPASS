@@ -1,4 +1,4 @@
-Actipass CLI version 2026.12.4
+Actipass CLI version 2026.12.5
 
 WARNING:
 Use the CLI version only to quickly preview accelerometer files or to give participant feedback.
@@ -17,6 +17,11 @@ Installation:
 Licensing:
 * Binary executables are licensed according to the agreement at
   https://github.com/Ergo-Tools/ActiPASS/wiki/License-agreement#license-and-usage-agreement
+* The binary executables distributed by the developers need a valid Actipass licence on the computer
+  (ActiPASS.lic and ActiPASS.key, or ActiPASS_CLI.lic and ActiPASS_CLI.key, in %APPDATA%\ActiPASS; request one
+  with the Actipass app). Without one the CLI does not run (exit status 6). A PROPASS licence allows ProPASS
+  mode only (mode "ADVANCED" then uses the default settings). Builds made from the public source with your
+  own MATLAB do not check a licence.
 * The source of Actipass CLI is licensed under GPL-3.0-or-later (see LICENSE.md); the Actipass algorithms it uses
   are licensed under BSD-3-Clause.
 * The ActiGraph .gt3x reader readGT3xMex (ported from the R package read.gt3x) is licensed under the EUPL v1.2
@@ -38,7 +43,9 @@ Execution settings:
 * Figures are always the quality-check figures (the Visualizations setting is not used).
 * Settings used as in the Actipass app: thigh reference position (auto1, auto2, diary or default, with the
   same fallbacks), lying algorithm, non-wear trimming, flips/rotations, cadence algorithm (FFT or Motus;
-  Wavelet1/Wavelet2 are not part of the CLI and FFT is used instead), bedtime and sleep algorithms,
+  Wavelet1/Wavelet2 are not part of the CLI and FFT is used instead), bedtime and sleep algorithms
+  (lying, time-in-bed, sleep and non-wear-correction choices that do not work together are changed as in
+  the app, with a warning; trunk lying becomes auto as the CLI has no trunk accelerometer),
   calibration method (auto, file or off) and the outlier limits (minimum valid wear time, walking, other
   activity, stair climbing).
 * Calibration: the option cal gives a calibration file (CSV or Excel as written by the Actipass app) and
@@ -120,6 +127,7 @@ Exit status (the process exit code of actipass_cli.exe, e.g. %ERRORLEVEL% or $LA
 3  accelerometer file missing, unsupported or unreadable
 4  no data to analyse (e.g. less than a day of data after trimming)
 5  unhandled exception
+6  no valid licence (binaries distributed by the developers)
 Exit status 0 and 1 mean that results were written; 2 and higher mean no results.
 
 Daily table (<ID>_dailyact.xlsx, one row per calendar day):
@@ -130,7 +138,8 @@ Day_QC         daily QC status as in the Actipass stats: NotOK (ValidDur below t
                time, no walking together with too much other activity, no sleep interval on this and the
                previous day, or no awake time), Check (no walking, too much other activity or stairs, or a
                sensor error) or OK
-the minutes of each activity (NW, Lie, Sit, Stand, Move, Walk, Run, Stair, Cycle, Other, SlpIBD, LieStill)
+the minutes of each activity (NW, Lie, Sit, Stand, Move, Walk, Run, Stair, Cycle, Other, SlpIBD, LieStill);
+               Lie and Sit are empty when the lying algorithm is off (sitting and lying not told apart: see SitLie)
 Steps          number of steps; avgCadence: mean cadence (steps/min) of walking, running and stairs
 nRises         number of rises from sitting or lying
 SlowWalk, FastWalk  walking below / at or above the slow/fast walking threshold (Threshold_slowfastwalk)

@@ -265,6 +265,12 @@ if isfield(Settings,'detected')
     if ~Settings.detected.Bedtime, notDet=[notDet,"Bedtime"]; end
     if ~Settings.detected.Sleep, notDet=[notDet,"SleepInterval","SlpIntNW","Sleep","SleepInBed","Awake","AwakeNW"]; end
     if ~Settings.detected.LieStill, notDet=[notDet,"LieStill"]; end
+    % no lying detection (lying algorithm off, or trunk lying without trunk data): sitting and lying are
+    % not told apart, so Sit and Lie (and their bout variables) are NaN; SitLie stays
+    if isfield(Settings.detected,'Lying') && ~Settings.detected.Lying
+        statVarNs=string(statTable.Properties.VariableNames);
+        notDet=[notDet,"Lie","Sit",statVarNs(startsWith(statVarNs,["Lie_","Sit_"]))];
+    end
     notDet=intersect(notDet,string(statTable.Properties.VariableNames),'stable');
     for itrN=1:length(notDet)
         statTable.(notDet(itrN))(itrSeg)=NaN;

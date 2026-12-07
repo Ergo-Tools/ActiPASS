@@ -1,10 +1,11 @@
 function status = genStats(statStruct,uiFig)
 % genStats generate Actipass stats tables (variables) from processed per-second data
 %
-% Reads the project's master QC table, keeps the IDs selected for stats (batch and QC-status
-% filters), and checks that the batch processing settings of those IDs are compatible with the
-% stats settings. For each ID it loads the per-second activity data and metadata (plus PAEE and
-% trunk tables when enabled) and generates the variables for the chosen table format: Daily
+% Checks the stats settings (checkStatsSettings) and, before any ID is processed, the master QC
+% table, the selected IDs (batch and QC-status filters), the processing settings of their batches and
+% the project files (checkStatsRun: errors stop the run, IDs with missing files are left out).
+% For each ID it loads the per-second activity data and metadata (plus PAEE and trunk tables when
+% enabled) and generates the variables for the chosen table format: Daily
 % (long-format and wide-format ProPASS tables), Events, EventsNoBreak, Daily+Events or Hourly.
 % Optionally saves per-second epoch data as CSV. The new rows are merged into the master stats
 % tables in the project folder (rows of the same IDs are replaced; an incompatible existing
@@ -50,6 +51,7 @@ function status = genStats(statStruct,uiFig)
 %% Loading settings, parameters
 status="OK";
 allMsgs=strings(3,1);
+writtenTbls=strings(0,1); % master stats tables written by this run (statsTablesInfo)
 
 Settings.PrPASS_MFile_Wide=statStruct.PrPASS_MFile_Wide; % the name of the wide-format daily master file
 Settings.ActiPASS_MFile_Long=statStruct.ActiPASS_MFile_Long; % the name of the long-format daily master file
@@ -126,6 +128,11 @@ Settings.statSlctDays=statStruct.statSlctDays; % how days are selected for stat 
 Settings.statsIgnoreQC=statStruct.statsIgnoreQC; % the QC_Status ignore flag
 Settings.StatMtchMode=statStruct.StatMtchMode; % how stat domains are compared with diary events ('inclusive' or 'exclusive')
 Settings.DBedAsLeis=statStruct.DBedAsLeis; % treat bedtime as leisure during stat generation when bedtime is not explicitely a stat-domain
+
+% statistics settings that do not work together (checkStatsSettings); shown as warnings when the run starts
+[Settings,statsSettMsgs]=checkStatsSettings(Settings);
+statStruct.genBouts=Settings.genBouts; % as changed by checkStatsSettings (used by checkStatsRun)
+statStruct.PERSRMR=Settings.PERSRMR;
 
 %% defining variables for common all tables
 % the variables names of the per-sec-table saved by Actipass
@@ -227,70 +234,22 @@ try
     %fPrgBar = waitbar(0,'Finding per_sec activity files...');
     %     perSecFs=dir(fullfile(Settings.projectDir,"*","*-Activity_per_s.csv"));
 
-    if ~isfile(Settings.masterQCTblF)
-        status="Master QC table not found";
+    % pre-flight check (checkStatsRun): master QC table, selected IDs, batches and project files. Errors stop the
+    % run before any ID is processed; IDs with missing files are left out. The warnings are not shown again
+    % when the caller showed them before starting (statStruct.warningsShown).
+    pre=checkStatsRun(statStruct);
+    if ~isempty(pre.errors)
+        status=join(pre.errors,newline);
         return;
     end
-    opt = detectImportOptions(Settings.masterQCTblF,'VariableNamingRule','preserve');
-    opt.VariableTypes=repmat("string",[1,length(opt.VariableTypes)]);
-    opt.PreserveVariableNames=true;
-    masterQCTbl=readtable(Settings.masterQCTblF,opt);
-
-    % select files only from given batch if Settings.Batch is not empty
-    if ~isempty(Settings.Batch)
-        masterQCTbl=masterQCTbl(strcmpi(masterQCTbl.Batch,Settings.Batch),:);
-    end
-
-    % if QC status is not ignored and QC_Status is not "OK" skip this file from stat generation
-    if Settings.statsIgnoreQC=="NotOK"
-        masterQCTbl=masterQCTbl(masterQCTbl.QC_Status=="OK" | masterQCTbl.QC_Status=="Check",:);
-    elseif Settings.statsIgnoreQC=="NotOK+Check"
-        masterQCTbl=masterQCTbl(masterQCTbl.QC_Status=="OK",:);
-    elseif Settings.statsIgnoreQC=="None"
-        masterQCTbl=masterQCTbl(~ismissing(masterQCTbl.QC_Status),:);
-    end
-
-    % after deselecting invalid cases check whether there is any valid cases left
-    if height(masterQCTbl)==0
-        status="No valid data found for stats generation";
-        return;
-    end
-
-    % check calf acc data available in the project
-    if strcmpi(Settings.CALFPOS,"on") && ~ismember("Calf_File",masterQCTbl.Properties.VariableNames)
-        status="No valid data for calf accelerometer found. Disable Calf accelerometer under Kneeling Detection";
-        return;
-    end
-    % check trunk acc data available in the project
-    if ~strcmpi(Settings.TRUNKPOS,"off") && ~ismember("Trunk_File",masterQCTbl.Properties.VariableNames)
-        status="No valid data for trunk accelerometer found. Set ""Trunk Acc"" to off under Trunk Acc. Options";
-        return;
-    end
-    if intensityAlg(Settings.INT_ALG)~="posture"
-        % check intensity-algorithm setting is consistent
-        % (PAEE.bin; PAEE.csv in projects processed before 2026-11-27)
-        allpaeeFs=fullfile(statStruct.projectDir,statStruct.indvDirOut,masterQCTbl.SubjectID,masterQCTbl.SubjectID+" - PAEE");
-
-        if ~all(isfile(allpaeeFs+".bin") | isfile(allpaeeFs+".csv"))
-            status="raw+posture intensity algorithm output not found for some (or all) files. "+...
-                "Inconsistent intensity algorithm settings during batch processing. "+...
-                "Make sure all batches are processed with ""raw+posture"" setting.";
-            return;
-
+    masterQCTbl=pre.masterQCTbl;
+    if ~(isfield(statStruct,'warningsShown') && statStruct.warningsShown)
+        for itrM=1:length(statsSettMsgs)
+            statsWarning(uiFig,statsSettMsgs(itrM));
         end
-    end
-
-    % check that the processing settings of the selected batches do not conflict with these stats settings
-    confMsg=checkBatchSettings(masterQCTbl,Settings,statStruct.projectDir);
-    if confMsg~=""
-        close(uiPgDlg);
-        status=confMsg;
-        return;
-    end
-    % batches processed with the trunk or calf accelerometer while it is off in these stats: warn
-    btchMsgs=batchSettingsWarnings(masterQCTbl,Settings,statStruct.projectDir);
-    for itrM=1:length(btchMsgs)
-        statsWarning(uiFig,btchMsgs(itrM));
+        for itrM=1:length(pre.warnings)
+            statsWarning(uiFig,pre.warnings(itrM));
+        end
     end
 
     % personal data table (optional): height and individual RMR per ID
@@ -543,7 +502,7 @@ try
                     opt_trnk2=detectImportOptions(trunkEF,'VariableNamingRule','preserve');
                     opt_trnk2=setvartype(opt_trnk2,"string");
                     tmpTrnkT=readtable(trunkEF,opt_trnk2);
-                    % the trunk event rows must match the events of this ID (see checkBatchSettings)
+                    % the trunk event rows must match the events of this ID (see checkStatsRun)
                     if height(tmpTrnkT)~=length(evntMeta.Names)
                         close(uiPgDlg);
                         status="Stats aborted: the trunk event table of "+subjctID+" has "+height(tmpTrnkT)+...
@@ -603,6 +562,7 @@ try
             end
             % write final wide-format daily table to disk
             writetable(fnlPrPSTbl,fnlPrPSTblF,'WriteMode','overwrite');
+            writtenTbls(end+1)=string(Settings.PrPASS_MFile_Wide);
         else
             allMsgs(1)="No valid data for ProPASS table.";
         end
@@ -637,6 +597,7 @@ try
             end
             % write final long-format daily table to disk
             writetable(fnlDlyTbl,fnlDlyTblF,'WriteMode','overwrite');
+            writtenTbls(end+1)=string(Settings.ActiPASS_MFile_Long);
         else
             allMsgs(2)="No valid data for long format daily table.";
         end
@@ -679,11 +640,16 @@ try
             end
             % write final interval based table to disk
             writetable(finalEvntTbl,fnlEvntTblF,'WriteMode','overwrite');
+            writtenTbls(end+1)=string(Settings.evntMasterFile);
         else
             allMsgs(3)="No valid data for Events table.";
         end
     end
 
+    % the settings that made the written master tables (compared before the next run, checkStatsRun)
+    if ~isempty(writtenTbls)
+        statsTablesInfo("write",statStruct,writtenTbls);
+    end
     if Settings.PERSDATA && ~isempty(persMissing)
         statsWarning(uiFig,sprintf(['Personal data used for %d ID(s). No usable personal data for %d ID(s) ' ...
             '(default height 170 cm and fixed PAEE cut-offs used): %s'],numel(persUsed),numel(persMissing),...
@@ -760,121 +726,6 @@ if isobject(uiFig) && isprop(uiFig,'CancelRequested')
     end
 else
     uialert(uiFig,msg,"Stats Warning","Icon","warning");
-end
-end
-
-
-function msg = checkBatchSettings(masterQCTbl,Settings,projectDir)
-% checkBatchSettings check the processing settings of the selected batches against the stats settings.
-%
-% The settings of each batch are read from BatchOut/<Batch>/Actipass_BatchSettings.txt in the project directory.
-% Batches without that file (or without a setting needed by a rule) cannot be checked and are skipped.
-%
-% INPUTS:
-% masterQCTbl: master QC table rows selected for stats generation (column Batch gives each ID's batch)
-% Settings: stats settings
-% projectDir: project (output) directory
-%
-% OUTPUT:
-% msg: "" when no conflict is found, otherwise a message naming the conflicting batches
-%
-% Conflicts checked:
-% 1. Trunk event variables (Event_TrunkData.csv) are generated during processing, and their events are merged across
-%    midnight only when the batch is processed with table format "EventsNoBreak". When the stats merge trunk event
-%    variables (trunk on, SAVETRNKD, an events table format other than "Hourly"), every batch processed with trunk
-%    variables must use "EventsNoBreak" exactly when the stats do; otherwise thigh and trunk event rows do not match.
-
-msg="";
-batches=unique(masterQCTbl.Batch(~ismissing(masterQCTbl.Batch) & masterQCTbl.Batch~=""));
-useTrnkEvnts=~strcmpi(Settings.TRUNKPOS,'off') && Settings.SAVETRNKD && ...
-    matches(Settings.TblFormat,["Events","EventsNoBreak","Daily+Events"],'IgnoreCase',true);
-if ~useTrnkEvnts || isempty(batches)
-    return;
-end
-statsNoBreak=strcmpi(Settings.TblFormat,"EventsNoBreak");
-
-conflicts=strings(0,1);
-for itrB=1:length(batches)
-    settF=fullfile(projectDir,"BatchOut",batches(itrB),"Actipass_BatchSettings.txt");
-    if ~isfile(settF)
-        continue; % settings of this batch are unknown
-    end
-    btchSett=readBatchSettings(settF);
-    if ~all(isKey(btchSett,["TRUNKPOS","SAVETRNKD"]))
-        continue;
-    end
-    % only batches processed with trunk data and saved trunk variables have trunk event tables
-    btchTrnkEvnts=~strcmpi(btchSett("TRUNKPOS"),"off") && matches(btchSett("SAVETRNKD"),["1","true"],'IgnoreCase',true);
-    btchFormat="";
-    if isKey(btchSett,"TblFormat")
-        btchFormat=btchSett("TblFormat");
-    end
-    if btchTrnkEvnts && strcmpi(btchFormat,"EventsNoBreak")~=statsNoBreak
-        numIDs=sum(masterQCTbl.Batch==batches(itrB));
-        conflicts(end+1)=""""+batches(itrB)+""" ("+numIDs+" IDs, table format """+btchFormat+""")"; %#ok<AGROW>
-    end
-end
-
-if ~isempty(conflicts)
-    msg="Stats aborted: trunk event variables of batch(es) "+join(conflicts,", ")+" do not match the stats "+...
-        "table format """+Settings.TblFormat+""". Trunk events are merged across midnight only when a batch "+...
-        "is processed with ""EventsNoBreak"". Reprocess these batches with a matching table format, choose "+...
-        "another stats table format, or disable trunk variables (SAVETRNKD).";
-end
-end
-
-
-function msgs = batchSettingsWarnings(masterQCTbl,Settings,projectDir)
-% batchSettingsWarnings warnings (not errors) about batches processed with the trunk or calf accelerometer
-% while it is off in these stats: their trunk variables or kneeling time are then not reported. (The other
-% direction, the accelerometer on in the stats but not used for some IDs, is reported per ID by genStats.)
-%
-% INPUT: masterQCTbl (master QC table with a Batch column), Settings (stats settings), projectDir
-% OUTPUT: msgs: string array of warnings (empty when the batches agree with the stats settings)
-msgs=strings(0,1);
-batches=unique(masterQCTbl.Batch(~ismissing(masterQCTbl.Batch) & masterQCTbl.Batch~=""));
-trnkOn=strings(0,1);
-calfOn=strings(0,1);
-for itrB=1:length(batches)
-    settF=fullfile(projectDir,"BatchOut",batches(itrB),"Actipass_BatchSettings.txt");
-    if ~isfile(settF)
-        continue; % settings of this batch are unknown
-    end
-    btchSett=readBatchSettings(settF);
-    if isKey(btchSett,"TRUNKPOS") && ~strcmpi(btchSett("TRUNKPOS"),"off") && strcmpi(Settings.TRUNKPOS,"off")
-        trnkOn(end+1)=""""+batches(itrB)+""""; %#ok<AGROW>
-    end
-    if isKey(btchSett,"CALFPOS") && strcmpi(btchSett("CALFPOS"),"on") && ~strcmpi(Settings.CALFPOS,"on")
-        calfOn(end+1)=""""+batches(itrB)+""""; %#ok<AGROW>
-    end
-end
-if ~isempty(trnkOn)
-    msgs(end+1)="Batch(es) "+join(trnkOn,", ")+" were processed with the trunk accelerometer, but it is off in "+...
-        "these stats: no trunk variables are made.";
-end
-if ~isempty(calfOn)
-    msgs(end+1)="Batch(es) "+join(calfOn,", ")+" were processed with the calf accelerometer, but it is off in "+...
-        "these stats: kneeling time is not reported as a variable (it is still counted in Awake and the "+...
-        "intensity classes).";
-end
-end
-
-
-function btchSett = readBatchSettings(settF)
-% readBatchSettings read a batch settings file (struct display text "Name: value" per line) into a dictionary of
-% strings. Quotes around values are removed; values spanning several lines keep only their first line.
-btchSett=dictionary(string.empty,string.empty);
-lines=readlines(settF);
-for itrL=1:length(lines)
-    tok=regexp(lines(itrL),'^\s*(\w+):\s*(.*?)\s*$','tokens','once');
-    if isempty(tok)
-        continue;
-    end
-    val=tok(2);
-    if strlength(val)>=2 && any(startsWith(val,["'",""""])) && extractAfter(val,strlength(val)-1)==extractBefore(val,2)
-        val=extractBetween(val,2,strlength(val)-1);
-    end
-    btchSett(tok(1))=val;
 end
 end
 

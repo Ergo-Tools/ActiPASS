@@ -49,7 +49,7 @@
         {:else}
           {#each fieldsOf(sec.id) as f (f.key)}
             {#if fieldVisible(f, s)}
-              <SettingField field={f} value={s[f.key]} def={info.defaults.settings[f.key]}
+              <SettingField field={f} value={s[f.key]} def={info.defaults.settings[f.key]} settings={s}
                 disabled={running || noProject || locked(f)}
                 lockedText={locked(f) ? `Locked in ${propassModeName(info?.licence)}.` : ""}
                 error={settingsUi.errors[f.key] ?? ""}

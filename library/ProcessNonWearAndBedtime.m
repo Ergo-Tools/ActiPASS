@@ -63,7 +63,10 @@ if firstday
     oldEvent="NE";
 end
 
-if ~isempty(Akt) && strcmpi(Settings.NWCORRECTION,"lying")
+% the lying-based bed periods (used by the "lying" and "extra" corrections with a thigh lying algorithm)
+lieBed = ~isempty(Akt) && any(strcmpi(Settings.NWCORRECTION,["lying","extra"])) && ...
+    any(strcmpi(Settings.LIEALG,["auto","algA","algB"]));
+if lieBed
     lenLieFilt=Settings.BDMINLIET*60; % minimum accepted bedtime
     lenAktFilt=Settings.BDMAXAKTT*60; % maximum active gap within a given bedtime
     bedLgc=~removeShortRuns(Akt~=1,lenAktFilt);
@@ -100,7 +103,7 @@ for itrEvnt=1:length(eventIndices)-1
     elseif  any(strcmpi(currEvent,["NW","MNW","FNW","ForcedNW"]),'all') %different types of NW keywords coming from diary
         NWForce(EventIndcs)=true;
     
-    elseif ~isempty(Akt) && any(strcmpi(Settings.NWCORRECTION,["lying","extra"])) && any(strcmpi(Settings.LIEALG,["algA","algB"]))
+    elseif lieBed
         NightLogic(EventIndcs(bedLgc(EventIndcs)))=true;
         
     elseif strcmpi(currEvent,"NE") || contains(currEvent,"leisure",'IgnoreCase',true) 
