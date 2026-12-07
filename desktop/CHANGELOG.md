@@ -1,6 +1,18 @@
 # Actipass desktop app: change log
 
-## 2026.12.5-alpha (not released)
+## 2026.12.6-alpha (2026-12-07)
+
+Released together with the classic Actipass app 2026.12.6.
+
+Changes:
+1. Statistics: the check after "Generate statistics" (`stats.check`) no longer looks at the files of
+   every ID, so the question comes after a few seconds even for large projects on a network drive. The
+   files of every ID are checked once when the run starts, with the whole progress bar ("Checking the
+   files of the n IDs: k of n"; Cancel works), then the progress starts again for the statistics. With
+   the raw+posture intensity algorithm, batches processed with "posture" are reported by `stats.check`
+   (see ChangeLog.txt).
+
+## 2026.12.5-alpha (2026-12-07)
 
 Released together with the classic Actipass app 2026.12.5.
 

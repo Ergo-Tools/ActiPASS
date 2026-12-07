@@ -1,4 +1,17 @@
-Actipass Version 2026.12.5 (not released)
+Actipass Version 2026.12.6 (2026-12-07)
+#############################################
+
+Changes:
+1. Statistics: the check before a run (GUI, desktop app) no longer looks at the files of every ID, so it
+   takes a few seconds (about 3 s instead of 15 s for 4500 IDs on a network drive). The files of every ID
+   (and its metadata, with Lie/Sit bouts or stat domains) are checked once, at the start of the run, with
+   the whole progress bar ("Checking the files of the n IDs: k of n"; it can be canceled); IDs with missing
+   files are left out with a warning, as before. With the raw+posture intensity algorithm, batches processed
+   with "posture" are reported before the run, from their settings files (stats/checkStatsRun.m,
+   stats/genStats.m).
+2. Actipass CLI 2026.12.6 (cli/): no changes (version only).
+
+Actipass Version 2026.12.5 (2026-12-07)
 #############################################
 
 Changes:

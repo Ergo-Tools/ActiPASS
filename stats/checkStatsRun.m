@@ -1,33 +1,41 @@
-function res = checkStatsRun(statStruct)
-%CHECKSTATSRUN Check before a statistics run whether it can run, and what to warn about (pre-flight)
+function res = checkStatsRun(statStruct, opts)
+%CHECKSTATSRUN Check whether a statistics run can run, and what to warn about
 %
 % Reads the project's master QC table, selects the IDs of this run (selected batch, QC status filter),
 % and checks them against the stats settings, the processing settings of their batches and the files
-% in the project. Nothing is changed. genStats calls it first; the GUI and the desktop app can call it
-% before starting to show the warnings and ask whether to continue.
+% in the project. Nothing is changed.
+%
+% Two parts. The project checks are fast (the master QC table, one settings file per batch, the master
+% stats tables): the GUI and the desktop app (stats.check) run them before starting, to show errors and
+% warnings and ask whether to continue. The per-ID checks look at the files of every ID (two or three
+% per ID; on a network drive about 15 s for 4500 IDs) and load the metadata of every ID when Lie/Sit bout
+% variables or stat domains are chosen: only genStats runs them (opts.checkFiles), once, at the start of
+% the run, with progress messages.
 %
 % Errors (the run cannot continue):
 %   - no master QC table; the selected batch has no IDs in it; no IDs left after the QC status filter
 %   - calf or trunk on in the stats, but the master QC table has no calf or trunk files
 %   - trunk event variables of a batch do not match the stats table format (EventsNoBreak)
 %   - a master stats table that will be written is open in another program (e.g. Excel)
-%   - no ID left after skipping those with missing files
+%   - per-ID checks: no ID left after leaving out those with missing files
 % Warnings (the run continues):
-%   - IDs skipped: per-second data or metadata missing, or raw+posture output missing
 %   - batches processed with the trunk or calf accelerometer while it is off in these stats
 %   - batches without a settings file (cannot be checked)
 %   - batches processed with different settings (version, lying, time-in-bed, sleep, non-wear
 %     correction, intensity, cadence algorithm)
-%   - Lie/Sit bout variables, but some IDs were processed without lying detection
-%   - stat domains without matching diary events for some IDs
 %   - an existing master stats table made with other column-changing settings: it is backed up and
 %     replaced if its columns differ, and then holds only the IDs of this run
+%   - per-ID checks (idWarnings): IDs left out (per-second data or metadata missing, or raw+posture
+%     output missing); Lie/Sit bout variables, but some IDs were processed without lying detection;
+%     stat domains without matching diary events for some IDs
 %
 % Input:
 %   statStruct [struct]: the stats settings and project paths, as passed to genStats
+%   opts [struct, optional]: checkFiles (default false): also run the per-ID checks; progress: an object
+%        with Message, Value and CancelRequested (uiprogressdlg, IpcProgress) for the per-ID checks
 % Output:
-%   res [struct]: errors, warnings (string column vectors), skipIDs (IDs left out), masterQCTbl (the
-%                 rows of the IDs to process), numIDs
+%   res [struct]: errors, warnings, idWarnings (string column vectors), skipIDs (IDs left out),
+%                 masterQCTbl (the rows of the IDs to process), numIDs, filesChecked, canceled
 
 % Copyright (c) 2026, Pasan Hettiarachchi .
 % All rights reserved.
@@ -55,7 +63,12 @@ function res = checkStatsRun(statStruct)
 % ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 % POSSIBILITY OF SUCH DAMAGE.
 
-res = struct('errors',strings(0,1),'warnings',strings(0,1),'skipIDs',strings(0,1),'masterQCTbl',table(),'numIDs',0);
+if nargin<2 || isempty(opts), opts = struct(); end
+checkFiles = isfield(opts,'checkFiles') && opts.checkFiles;
+pg = [];
+if isfield(opts,'progress'), pg = opts.progress; end
+res = struct('errors',strings(0,1),'warnings',strings(0,1),'idWarnings',strings(0,1),'skipIDs',strings(0,1),...
+    'masterQCTbl',table(),'numIDs',0,'filesChecked',checkFiles,'canceled',false);
 S = statStruct;
 projectDir = string(S.projectDir);
 
@@ -98,45 +111,6 @@ if ~strcmpi(S.TRUNKPOS,"off") && ~ismember("Trunk_File",masterQCTbl.Properties.V
     res.errors(end+1,1) = "No valid data for trunk accelerometer found. Set ""Trunk Acc"" to off under Trunk Acc. Options";
 end
 
-%% IDs with missing files are left out
-indvDir = fullfile(projectDir, S.indvDirOut, masterQCTbl.SubjectID, masterQCTbl.SubjectID);
-noData = ~isfile(indvDir+" - Activity_per_s.mat") | ~isfile(indvDir+" - Metadata.mat");
-noPAEE = false(size(noData));
-if intensityAlg(S.INT_ALG)~="posture"
-    noPAEE = ~noData & ~(isfile(indvDir+" - PAEE.bin") | isfile(indvDir+" - PAEE.csv"));
-end
-if any(noData)
-    res.warnings(end+1,1) = sprintf(['%d ID(s) left out: per-second data or metadata not found in %s ' ...
-        '(output deleted or moved?): %s'], sum(noData), S.indvDirOut, idList(masterQCTbl.SubjectID(noData)));
-end
-if any(noPAEE)
-    res.warnings(end+1,1) = sprintf(['%d ID(s) left out: no output of the intensity algorithm "%s" (their ' ...
-        'batches were processed with "posture"; process them again with "%s" to include them): %s'], ...
-        sum(noPAEE), S.INT_ALG, S.INT_ALG, idList(masterQCTbl.SubjectID(noPAEE)));
-end
-res.skipIDs = masterQCTbl.SubjectID(noData | noPAEE);
-masterQCTbl = masterQCTbl(~(noData | noPAEE),:);
-if height(masterQCTbl)==0
-    % every ID is left out: say why, and what to do (the warnings above are not shown with an error)
-    numIDs = numel(noData);
-    if ~any(noData)
-        res.errors(end+1,1) = sprintf(['None of the %d selected ID(s) has output of the intensity algorithm "%s": ' ...
-            'their batches were processed with the "posture" intensity algorithm. Set the intensity algorithm ' ...
-            '(Settings) back to "posture" for these statistics, or process the batches again with "%s".'], ...
-            numIDs, S.INT_ALG, S.INT_ALG);
-    elseif ~any(noPAEE)
-        res.errors(end+1,1) = sprintf(['The processed files of all %d selected ID(s) are missing (per-second ' ...
-            'data or metadata in the folder %s): the output was deleted or moved. Process the batches again, ' ...
-            'or open the project folder that holds this output.'], numIDs, S.indvDirOut);
-    else
-        res.errors(end+1,1) = sprintf(['No ID can be used for these statistics: %d ID(s) have no output of the ' ...
-            'intensity algorithm "%s" (processed with "posture"; set the intensity algorithm back to "posture" or ' ...
-            'process them again), and the processed files of %d ID(s) are missing (deleted or moved).'], ...
-            sum(noPAEE), S.INT_ALG, sum(noData));
-    end
-    return;
-end
-
 %% processing settings of the batches
 batches = unique(masterQCTbl.Batch(~ismissing(masterQCTbl.Batch) & masterQCTbl.Batch~=""));
 btchSett = cell(size(batches));
@@ -159,56 +133,28 @@ confMsg = trunkEventConflicts(masterQCTbl, S, batches(withSett), btchSett(withSe
 if confMsg~=""
     res.errors(end+1,1) = confMsg;
 end
+% raw+posture intensity in the stats: batches processed with "posture" have no raw+posture output
+if intensityAlg(S.INT_ALG)~="posture"
+    postureB = false(size(batches));
+    for itrB = withSett(:)'
+        postureB(itrB) = isKey(btchSett{itrB},"INT_ALG") && intensityAlg(btchSett{itrB}("INT_ALG"))=="posture";
+    end
+    if any(postureB)
+        numPost = sum(ismember(masterQCTbl.Batch, batches(postureB)));
+        if numPost==height(masterQCTbl)
+            res.errors(end+1,1) = sprintf(['None of the %d selected ID(s) has output of the intensity algorithm "%s": ' ...
+                'their batches were processed with the "posture" intensity algorithm. Set the intensity algorithm ' ...
+                '(Settings) back to "posture" for these statistics, or process the batches again with "%s".'], ...
+                numPost, S.INT_ALG, S.INT_ALG);
+        else
+            res.warnings(end+1,1) = sprintf(['Batch(es) %s were processed with the "posture" intensity algorithm: ' ...
+                'their %d ID(s) have no output of "%s" and are left out (process them again with "%s" to include them).'], ...
+                quoteList(batches(postureB)), numPost, S.INT_ALG, S.INT_ALG);
+        end
+    end
+end
 res.warnings = [res.warnings; sensorWarnings(S, batches(withSett), btchSett(withSett))];
 res.warnings = [res.warnings; mixedSettings(batches(withSett), btchSett(withSett))];
-
-%% per-ID metadata: lying detection, diary events of the stat domains
-boutLieSit = strcmpi(S.genBouts,"on") && any(matches(string(S.varsBout),["Lie","Sit"]));
-domains = strings(0,1);
-if ~ismissing(S.StatDomains) && strtrim(string(S.StatDomains))~=""
-    domains = split(strtrim(string(S.StatDomains)));
-end
-noLying = strings(0,1);
-noDomain = repmat({strings(0,1)},numel(domains),1);
-if boutLieSit || ~isempty(domains)
-    metaFs = indvDir(~(noData | noPAEE)) + " - Metadata.mat";
-    warnState = warning('off','MATLAB:load:variableNotFound');
-    restoreWarn = onCleanup(@() warning(warnState));
-    for itrF=1:numel(metaFs)
-        m = load(metaFs(itrF),'evntMeta','detected');
-        id = masterQCTbl.SubjectID(itrF);
-        if boutLieSit && isfield(m,'detected') && isfield(m.detected,'Lying') && ~m.detected.Lying
-            noLying(end+1,1) = id; %#ok<AGROW>
-        end
-        if ~isempty(domains)
-            evNames = strings(0,1);
-            if isfield(m,'evntMeta') && isfield(m.evntMeta,'Names')
-                evNames = string(m.evntMeta.Names);
-            end
-            for itrD=1:numel(domains)
-                if strcmpi(S.StatMtchMode,"Strict")
-                    hit = any(strcmpi(evNames,domains(itrD)));
-                else
-                    hit = any(contains(evNames,domains(itrD),'IgnoreCase',true));
-                end
-                if ~hit
-                    noDomain{itrD}(end+1,1) = id;
-                end
-            end
-        end
-    end
-end
-if ~isempty(noLying)
-    res.warnings(end+1,1) = sprintf(['Bout variables of Lie/Sit are selected, but %d ID(s) were processed without ' ...
-        'lying detection: their Lie and Sit variables are empty: %s'], numel(noLying), idList(noLying));
-end
-for itrD=1:numel(domains)
-    if ~isempty(noDomain{itrD})
-        res.warnings(end+1,1) = sprintf(['Stat domain "%s": no matching diary events for %d of %d ID(s) (no diary ' ...
-            'or no such events): their domain variables are empty: %s'], domains(itrD), numel(noDomain{itrD}), ...
-            height(masterQCTbl), idList(noDomain{itrD}));
-    end
-end
 
 %% the master stats tables that will be written
 for f = masterTableFiles(S)
@@ -226,6 +172,107 @@ res.warnings = [res.warnings; statsTablesInfo("compare", statStruct)];
 
 res.masterQCTbl = masterQCTbl;
 res.numIDs = height(masterQCTbl);
+if ~checkFiles || ~isempty(res.errors)
+    return;
+end
+
+%% per-ID checks (genStats only): the files of each ID, and its metadata when needed
+numIDs = height(masterQCTbl);
+ids = masterQCTbl.SubjectID;
+indvDir = fullfile(projectDir, S.indvDirOut, ids, ids);
+usePAEE = intensityAlg(S.INT_ALG)~="posture";
+boutLieSit = strcmpi(S.genBouts,"on") && any(matches(string(S.varsBout),["Lie","Sit"]));
+domains = strings(0,1);
+if ~ismissing(S.StatDomains) && strtrim(string(S.StatDomains))~=""
+    domains = split(strtrim(string(S.StatDomains)));
+end
+loadMeta = boutLieSit || ~isempty(domains);
+if loadMeta
+    what = 'Checking the files and metadata of the %d IDs: %d of %d..';
+else
+    what = 'Checking the files of the %d IDs: %d of %d..';
+end
+noData = false(numIDs,1);
+noPAEE = false(numIDs,1);
+noLying = false(numIDs,1);
+noDomain = false(numIDs,numel(domains));
+warnState = warning('off','MATLAB:load:variableNotFound');
+restoreWarn = onCleanup(@() warning(warnState));
+for itrF=1:numIDs
+    if ~isempty(pg) && (itrF==1 || mod(itrF,100)==0)
+        if pg.CancelRequested
+            res.canceled = true;
+            return;
+        end
+        pg.Message = sprintf(what, numIDs, itrF, numIDs);
+        pg.Value = itrF/numIDs; % the whole progress bar (the run starts again from 0)
+    end
+    noData(itrF) = ~isfile(indvDir(itrF)+" - Activity_per_s.mat") || ~isfile(indvDir(itrF)+" - Metadata.mat");
+    if noData(itrF)
+        continue;
+    end
+    if usePAEE
+        noPAEE(itrF) = ~(isfile(indvDir(itrF)+" - PAEE.bin") || isfile(indvDir(itrF)+" - PAEE.csv"));
+    end
+    if loadMeta && ~noPAEE(itrF)
+        m = load(indvDir(itrF)+" - Metadata.mat",'evntMeta','detected');
+        noLying(itrF) = boutLieSit && isfield(m,'detected') && isfield(m.detected,'Lying') && ~m.detected.Lying;
+        evNames = strings(0,1);
+        if isfield(m,'evntMeta') && isfield(m.evntMeta,'Names')
+            evNames = string(m.evntMeta.Names);
+        end
+        for itrD=1:numel(domains)
+            if strcmpi(S.StatMtchMode,"Strict")
+                noDomain(itrF,itrD) = ~any(strcmpi(evNames,domains(itrD)));
+            else
+                noDomain(itrF,itrD) = ~any(contains(evNames,domains(itrD),'IgnoreCase',true));
+            end
+        end
+    end
+end
+skip = noData | noPAEE;
+if all(skip)
+    % every ID is left out: say why, and what to do (the warnings are not shown with an error)
+    if ~any(noData)
+        res.errors(end+1,1) = sprintf(['None of the %d selected ID(s) has output of the intensity algorithm "%s": ' ...
+            'their batches were processed with the "posture" intensity algorithm. Set the intensity algorithm ' ...
+            '(Settings) back to "posture" for these statistics, or process the batches again with "%s".'], ...
+            numIDs, S.INT_ALG, S.INT_ALG);
+    elseif ~any(noPAEE)
+        res.errors(end+1,1) = sprintf(['The processed files of all %d selected ID(s) are missing (per-second ' ...
+            'data or metadata in the folder %s): the output was deleted or moved. Process the batches again, ' ...
+            'or open the project folder that holds this output.'], numIDs, S.indvDirOut);
+    else
+        res.errors(end+1,1) = sprintf(['No ID can be used for these statistics: %d ID(s) have no output of the ' ...
+            'intensity algorithm "%s" (processed with "posture"; set the intensity algorithm back to "posture" or ' ...
+            'process them again), and the processed files of %d ID(s) are missing (deleted or moved).'], ...
+            sum(noPAEE), S.INT_ALG, sum(noData));
+    end
+    return;
+end
+if any(noData)
+    res.idWarnings(end+1,1) = sprintf(['%d ID(s) left out: per-second data or metadata not found in %s ' ...
+        '(output deleted or moved?): %s'], sum(noData), S.indvDirOut, idList(ids(noData)));
+end
+if any(noPAEE)
+    res.idWarnings(end+1,1) = sprintf(['%d ID(s) left out: no output of the intensity algorithm "%s" (their ' ...
+        'batches were processed with "posture"; process them again with "%s" to include them): %s'], ...
+        sum(noPAEE), S.INT_ALG, S.INT_ALG, idList(ids(noPAEE)));
+end
+if any(noLying)
+    res.idWarnings(end+1,1) = sprintf(['Bout variables of Lie/Sit are selected, but %d ID(s) were processed without ' ...
+        'lying detection: their Lie and Sit variables are empty: %s'], sum(noLying), idList(ids(noLying)));
+end
+for itrD=1:numel(domains)
+    if any(noDomain(:,itrD))
+        res.idWarnings(end+1,1) = sprintf(['Stat domain "%s": no matching diary events for %d of %d ID(s) (no diary ' ...
+            'or no such events): their domain variables are empty: %s'], domains(itrD), sum(noDomain(:,itrD)), ...
+            sum(~skip), idList(ids(noDomain(:,itrD))));
+    end
+end
+res.skipIDs = ids(skip);
+res.masterQCTbl = masterQCTbl(~skip,:);
+res.numIDs = height(res.masterQCTbl);
 end
 
 

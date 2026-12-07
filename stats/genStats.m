@@ -234,10 +234,15 @@ try
     %fPrgBar = waitbar(0,'Finding per_sec activity files...');
     %     perSecFs=dir(fullfile(Settings.projectDir,"*","*-Activity_per_s.csv"));
 
-    % pre-flight check (checkStatsRun): master QC table, selected IDs, batches and project files. Errors stop the
-    % run before any ID is processed; IDs with missing files are left out. The warnings are not shown again
-    % when the caller showed them before starting (statStruct.warningsShown).
-    pre=checkStatsRun(statStruct);
+    % checks before any ID is processed (checkStatsRun): the project checks (master QC table, selected IDs,
+    % batches, master tables) and, once, the per-ID checks (files and metadata of every ID, with progress).
+    % Errors stop the run; IDs with missing files are left out. The project warnings are not shown again
+    % when the caller showed them before starting (statStruct.warningsShown); the per-ID warnings always are.
+    pre=checkStatsRun(statStruct,struct('checkFiles',true,'progress',uiPgDlg));
+    if pre.canceled
+        status="Canceled";
+        return;
+    end
     if ~isempty(pre.errors)
         status=join(pre.errors,newline);
         return;
@@ -250,6 +255,9 @@ try
         for itrM=1:length(pre.warnings)
             statsWarning(uiFig,pre.warnings(itrM));
         end
+    end
+    for itrM=1:length(pre.idWarnings)
+        statsWarning(uiFig,pre.idWarnings(itrM));
     end
 
     % personal data table (optional): height and individual RMR per ID

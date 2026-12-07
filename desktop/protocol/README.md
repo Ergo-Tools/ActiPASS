@@ -418,14 +418,18 @@ format).
 
 ### `stats.check`
 
-The checks `stats.run` does before processing any ID, without running it: the statistics settings
-(`checkStatsSettings`) and the master QC table, the selected IDs, the processing settings of their
-batches and the project files (`checkStatsRun`). Changes nothing. Params as `stats.run`.
+The project checks `stats.run` does before processing any ID, without running it: the statistics
+settings (`checkStatsSettings`) and the master QC table, the selected IDs, the processing settings of
+their batches and the master statistics tables (`checkStatsRun`). Fast (a few seconds): the files of
+each ID are not looked at here; `stats.run` checks them once at its start (progress message "Checking
+the files of the n IDs"), leaves out IDs with missing files and logs that as a warning. Changes nothing.
+Params as `stats.run`.
 
 Result: `errors` (array of texts: the run cannot start, e.g. no master QC table, a master statistics
-table open in another program), `warnings` (array of texts: e.g. IDs left out because their files are
-missing, batches processed with different settings, stat domains without diary events, a master table
-made with other column-changing settings), `numIDs` (IDs that will be processed), `skipIDs` (IDs left out).
+table open in another program, raw+posture chosen but all batches processed with posture), `warnings`
+(array of texts: e.g. batches processed with different settings, batches processed with posture while
+raw+posture is chosen, a master table made with other column-changing settings), `numIDs` (IDs selected),
+`skipIDs` (empty: IDs are left out only by `stats.run`).
 
 ### `debug.demoJob`
 

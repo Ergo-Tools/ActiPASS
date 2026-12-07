@@ -1,4 +1,4 @@
-Actipass CLI version 2026.12.5
+Actipass CLI version 2026.12.6
 
 WARNING:
 Use the CLI version only to quickly preview accelerometer files or to give participant feedback.
