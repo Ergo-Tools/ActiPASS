@@ -8,6 +8,8 @@ Changes:
 1. Diary: forced-wear events `FW`, `ForceW`, `ForcedW` and `MW` overrule the automatic non-wear (also the
    non-wear trimming at the start and end of the data) in the diary period (engine, shared with the classic
    app; see its ChangeLog.txt).
+2. Fixed (engine, shared with the classic app): in non-wear detection a diary event no longer also covers
+   the first second of the next event.
 
 ## 2026.12.6-alpha (2026-12-07)
 

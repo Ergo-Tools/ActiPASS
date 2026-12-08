@@ -11,7 +11,12 @@ Changes:
    and are used for the flip/rotation checks. Like any diary event it ends at the next event, and its time is
    reported under the event name (for example "FW"), not under Work or Leisure. The example diary
    (docs/Extra/ActiPASS-Diary-example.xlsx) shows it; its instructions now say "Actipass".
-2. Actipass CLI 2026.12.7: the same forced-wear events.
+2. Fixed: in the non-wear functions a diary event also covered the first second of the next event (for example
+   one second of non-wear after a diary NW event, or one second of the next event treated as night). An event now
+   ends one second before the next one starts, as in the diary event tables (library/ProcessNonWearAndBedtime.m,
+   library/NotWornQC.m, algorithms/FindNonWearTrunk.m).
+   Changes non-wear by at most one second per diary event boundary; no change on two test subjects.
+3. Actipass CLI 2026.12.7: the same forced-wear events and the event boundary fix.
 
 Actipass Version 2026.12.6 (2026-12-07)
 #############################################

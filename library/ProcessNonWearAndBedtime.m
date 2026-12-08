@@ -94,7 +94,13 @@ for itrEvnt=1:length(eventIndices)-1
         oldEvent=currEvent;
     end
     % trim the NotWorn vector to the diary Event
-    EventIndcs=eventIndices(itrEvnt):eventIndices(itrEvnt+1);
+    % an event ends one second before the next one starts; the last event keeps the last second
+    % (as the diary event tables in actipass_UI_Process)
+    if itrEvnt < length(eventIndices)-1
+        EventIndcs=eventIndices(itrEvnt):eventIndices(itrEvnt+1)-1;
+    else
+        EventIndcs=eventIndices(itrEvnt):eventIndices(itrEvnt+1);
+    end
     
     if strcmpi(currEvent,"Night") || strcmpi(currEvent,"Bed") ||  strcmpi(currEvent,"bedtime")
         NightLogic(EventIndcs)=true;
