@@ -40,6 +40,7 @@ function [exitcode, status] = actipass_cli(acc_file,options)
 % "calcBedtime.m"
 % "ChangeAxes.m"
 % "checkActivPALFile.m"
+% "checkProcessSettings.m"
 % "cli_add_to_sendto.m"
 % "cli_diary_events.m"
 % "cli_diary_tick_warnings.m"
