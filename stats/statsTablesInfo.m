@@ -4,8 +4,9 @@ function out = statsTablesInfo(action, statStruct, written)
 % The master stats tables of a project grow over stats runs: rows of the IDs of a run replace their old
 % rows. When the columns of a run differ from those of the existing table, genStats backs the old table up
 % and the new table holds only the IDs of this run. Which columns a table has depends on a few settings,
-% so these are saved next to the tables (<project>/Actipass_StatsTables.json) after each run, and compared
+% so these are saved in <project>/ProjectSettings/Actipass_StatsTables.json after each run, and compared
 % before the next one (checkStatsRun). Tables without saved settings (made before 2026.12.5) are not compared.
+% Before 2026.12.8 the file was in the project folder itself: it is read from there and moved on the next write.
 %
 % out = statsTablesInfo("compare", statStruct): warnings (string array) for the existing master tables of
 %       this table format whose saved settings differ from statStruct
@@ -41,12 +42,15 @@ function out = statsTablesInfo(action, statStruct, written)
 % ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 % POSSIBILITY OF SUCH DAMAGE.
 
-infoF = fullfile(string(statStruct.projectDir), "Actipass_StatsTables.json");
+infoF = fullfile(string(statStruct.projectDir), "ProjectSettings", "Actipass_StatsTables.json");
+oldF = fullfile(string(statStruct.projectDir), "Actipass_StatsTables.json"); % before 2026.12.8: project root
+readF = infoF;
+if ~isfile(infoF) && isfile(oldF), readF = oldF; end
 sig = signature(statStruct);
 info = struct();
-if isfile(infoF)
+if isfile(readF)
     try
-        info = jsondecode(fileread(infoF));
+        info = jsondecode(fileread(readF));
     catch
         info = struct(); % unreadable: start again
     end
@@ -79,7 +83,9 @@ switch action
             info.(matlab.lang.makeValidName(f)) = struct('file', f, 'settings', sig, ...
                 'written', string(datetime('now'),"yyyy-MM-dd HH:mm:ss"));
         end
+        if ~isfolder(fileparts(infoF)), mkdir(fileparts(infoF)); end
         writelines(string(jsonencode(info, PrettyPrint=true)), infoF);
+        if isfile(oldF), delete(oldF); end % moved to ProjectSettings
         out = [];
     otherwise
         error('ActiPASS:statsTablesInfo', 'Unknown action %s', action);

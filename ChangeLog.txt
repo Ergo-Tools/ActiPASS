@@ -14,6 +14,8 @@ Changes:
    cut to fit the text box, ending with "... N more warnings: see <ID> - Warnings.txt".
 6. Weekly figures: days without data show "No data" instead of an empty legend and colour bar. The pie chart
    figure has no empty band under its title (its height follows the number of charts).
+7. The settings that made the statistics tables are kept in <project>\ProjectSettings\Actipass_StatsTables.json
+   (before: in the project folder; an existing file is moved at the next statistics run) (stats/statsTablesInfo.m).
 
 Actipass Version 2026.12.7 (2026-12-08)
 #############################################

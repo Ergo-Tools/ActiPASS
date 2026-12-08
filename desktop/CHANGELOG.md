@@ -17,6 +17,8 @@ Changes:
    pie chart figure.
 7. Fixed: after a batch run, the Quality check page showed the QC table and figures from before the run
    (until the project was opened again).
+8. `Actipass_StatsTables.json` (the settings that made the statistics tables) is kept in the project's
+   `ProjectSettings` folder (shared with the classic app; an existing file is moved at the next statistics run).
 
 ## 2026.12.7-beta (2026-12-08)
 
