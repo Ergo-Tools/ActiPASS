@@ -40,7 +40,6 @@ dlTActTxt=["timeNW","timeLie","timeSit","timeStand","timeMove","timeWalk","timeR
 %actvtColors={'WhiteSmoke','DarkTurquoise','Yellow','SeaGreen','YellowGreen','DodgerBlue','BlueViolet','HotPink','LightPink','DarkOrange','DarkSLateBlue'};
 actvtColors={'Gray','Lavender','Yellow', 'LimeGreen', 'DarkGreen', 'DarkOrange', 'Red','Cornsilk', 'Purple','Sienna','DodgerBlue','Aquamarine','Fuchsia'};
 colorsBDSlp={'White','PaleVioletRed','CornflowerBlue'};
-emptyActCol=rgb('White'); % to be used with empty daily plots
 % predefined diary events
 evntTxts=["","ND","NE","Work","Leisure","Night"];
 % predefined diary events colours
@@ -538,8 +537,9 @@ try
     
     % Save weekly figures (QC Figures will be saved last (after histograms
     % and pie charts)
-    % Iterate through weekly plots one more time before before saving insert legends to empty
-    % plots and then save (weekly figures exist only with VISUALIZE full/extra)
+    % Iterate through weekly plots one more time before saving: days without data get a hidden colorbar
+    % and legend (they keep the axes the same size as the other days) and a "No data" note; then save
+    % (weekly figures exist only with VISUALIZE full/extra)
     for itrWk=1:numWeeks*doWk
         %iterate through the days
         for itrDay=1:7
@@ -547,10 +547,11 @@ try
             dayNum=(itrWk-1)*7+itrDay-wkDayStart;
             %check for empty plots
             if dayNum <1 || dayNum >numDays
-                %adjust size and position to match other plots
-                colormap(axsWkly(itrWk,itrDay),emptyActCol);
-                colorbar(axsWkly(itrWk,itrDay),'Ticks',0.5,'TickLabels',"");
-                legend(axsWkly(itrWk,itrDay),'Location','westoutside','Interpreter', 'none');
+                colorbar(axsWkly(itrWk,itrDay),'Ticks',0.5,'TickLabels',"",'Visible','off');
+                lgEmpty=legend(axsWkly(itrWk,itrDay),'Location','westoutside','Interpreter','none');
+                lgEmpty.Visible='off';
+                text(axsWkly(itrWk,itrDay),0.5,0.5,"No data",'Units','normalized','HorizontalAlignment','center',...
+                    'Color',[0.6 0.6 0.6],'FontSize',8);
             end
         end
         % save weekly figure
@@ -920,8 +921,8 @@ end
             actvtColMPie=[actvtColMap;rgb('white')];
             actvtTxtsPie=[actvtTxts,"Missing"];
             
-            % create a figure with given width and height (figW,figH)
-            figPie=figure('units','pixels','position',[100 50 1280 800],...
+            % create a figure 1280 px wide, 400 px per row of two pie charts (plus the title)
+            figPie=figure('units','pixels','position',[100 50 1280 80+400*totPieC/2],...
                 'Name',titlePieP,'NumberTitle','off','Visible','off');
             % assign the title to all subplots
             sgtitle(figPie,titlePiePP);

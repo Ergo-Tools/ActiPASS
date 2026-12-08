@@ -12,6 +12,8 @@ Changes:
    too small on small or scaled screens and not stretched on ultra-wide screens (library/VisualizeActvts.m).
 5. QC figure warnings: "_", "^" and braces are shown as written (a "_" made a subscript), and a long list is
    cut to fit the text box, ending with "... N more warnings: see <ID> - Warnings.txt".
+6. Weekly figures: days without data show "No data" instead of an empty legend and colour bar. The pie chart
+   figure has no empty band under its title (its height follows the number of charts).
 
 Actipass Version 2026.12.7 (2026-12-08)
 #############################################

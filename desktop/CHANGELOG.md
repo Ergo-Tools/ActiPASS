@@ -13,6 +13,8 @@ Changes:
 4. The QC figure takes the size of the screen, but at least 1920x1080 px and at most 16:9 wide, so it is not
    too small on small or scaled screens and not stretched on ultra-wide screens.
 5. QC figure warnings: "_" in file names no longer makes a subscript, and a long list is cut to fit the text box.
+6. Weekly figures show "No data" for days without data (no empty legend and colour bar); no empty band in the
+   pie chart figure.
 
 ## 2026.12.7-beta (2026-12-08)
 
