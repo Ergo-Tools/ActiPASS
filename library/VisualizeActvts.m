@@ -19,8 +19,8 @@ else
 end
 
 indvDirOut="IndividualOut"; % individual output directory
-figW=visInfo.figW; % width of weekly and histogram figure (QC figure uses full monitor width)
-figH=visInfo.figH; % height of weekly and histogram figure (QC figure uses full monitor height)
+figW=visInfo.figW; % width of weekly and histogram figure (QC figure: 1920x1080 px)
+figH=visInfo.figH; % height of weekly and histogram figure (QC figure: 1920x1080 px)
 
 excldSettings={'PRINTCOMMNTS','ADVOPTIONS','VISUALIZE','INT_ALG','PIECHARTS','CheckSlpInt','histgStep','EVALV','LAB',...
     'histgMinDur','EXTERNFUN','STATDOMAINS','StatMtchMode','DBedAsLeis','statsIgnoreQC','statNumDays','TRANSPORT',...
@@ -185,13 +185,13 @@ try
     end
     
     % create a figure to plot all days
-    % and display it in the default monitor maximized using normalized units
+    % fixed size (1920x1080 px, exported at 192 dpi below), so the PNG is the same on every PC
     %figHAll=round((figH-40)*min(numDays,maxPlotDays)/7)+40;
     %figAll=figure('units','pixels','position',[0 0 figW figHAll],'Name',...
     %strcat(SubjectID,'-Activity'),'NumberTitle','off','Visible','off');
     
     for itrQCF=1:numQCFigs
-        figsQC(itrQCF)=figure('units','normalized','OuterPosition',[0 0 1 1],'Name',...
+        figsQC(itrQCF)=figure('units','pixels','OuterPosition',[0 0 1920 1080],'Name',...
             sprintf('%s - QC Fig. %d',SubjectID,itrQCF),'NumberTitle','off','Visible','off');
         % the title of the figure for all subplots
         sgtitle(figsQC(itrQCF),sprintf('%s - QC Fig. %d of %d',Acti4QCTbl.Filename(1),itrQCF,numQCFigs),'Interpreter', 'none');
@@ -797,7 +797,7 @@ try
         
         % save QCFigure
         % set(figsQC(itrQCF), 'Color', 'w');
-        exportgraphics(figsQC(itrQCF),fullfile(batchDir,sprintf('%s-QC-%d.png',SubjectID,itrQCF)));
+        exportgraphics(figsQC(itrQCF),fullfile(batchDir,sprintf('%s-QC-%d.png',SubjectID,itrQCF)),'Resolution',192);
         % export_fig(figsQC(itrQCF),fullfile(batchDir,sprintf('%s-QC-%d',SubjectID,itrQCF)),'-png','-r150','-p0.01');
         close(figsQC(itrQCF)); % close selected QCfigure
     end

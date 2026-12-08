@@ -8,6 +8,8 @@ Changes:
 3. Faster visualisation (library/VisualizeActvts.m): one patch object per day for the activity bouts, and weekly
    figures only when they are saved (VISUALIZE full/extra). Same figures, about half the time.
    The CLI's QC figures (cli/cli_weekly_plots.m) use the same one-patch-per-day drawing.
+4. The QC figure has a fixed size (1920x1080 px, PNG at 192 dpi) instead of the size of the screen, so the PNG is
+   the same on every PC (library/VisualizeActvts.m).
 
 Actipass Version 2026.12.7 (2026-12-08)
 #############################################
