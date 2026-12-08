@@ -5,8 +5,6 @@
 - `engine-smoke.mjs`: protocol smoke test of the engine without the app
   (`node tools/engine-smoke.mjs [projectDir]`; env `ACTIPASS_MATLAB` = MATLAB executable).
 - `engine-batch.mjs`: run one real batch through the engine (to compare with a batch of the classic GUI).
-- `build_engine.m` (only with the engine source): compiles the engine and its installer (run in MATLAB
-  R2026b).
 - `build-release.mjs` (`npm run build:release` in `app/`): builds `Actipass_<version>_x64-setup.exe`,
   which runs the engine installer. Version from `ActiPASS_UI_MATLAB2024.prj` (one source for app,
   engine and both installers); stops if the engine installer in `engine-matlab/build/dist` has
