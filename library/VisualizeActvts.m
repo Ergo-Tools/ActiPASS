@@ -19,8 +19,8 @@ else
 end
 
 indvDirOut="IndividualOut"; % individual output directory
-figW=visInfo.figW; % width of weekly and histogram figure (QC figure: 1920x1080 px)
-figH=visInfo.figH; % height of weekly and histogram figure (QC figure: 1920x1080 px)
+figW=visInfo.figW; % width of weekly and histogram figure (QC figure: screen size, at least 1920x1080)
+figH=visInfo.figH; % height of weekly and histogram figure (QC figure: screen size, at least 1920x1080)
 
 excldSettings={'PRINTCOMMNTS','ADVOPTIONS','VISUALIZE','INT_ALG','PIECHARTS','CheckSlpInt','histgStep','EVALV','LAB',...
     'histgMinDur','EXTERNFUN','STATDOMAINS','StatMtchMode','DBedAsLeis','statsIgnoreQC','statNumDays','TRANSPORT',...
@@ -185,13 +185,14 @@ try
     end
     
     % create a figure to plot all days
-    % fixed size (1920x1080 px, exported at 192 dpi below), so the PNG is the same on every PC
+    % the size of the screen (logical px), at least 1920x1080 and at most 16:9 wide (ultra-wide screens)
+    scrSz=get(0,'ScreenSize'); qcFigH=max(scrSz(4),1080); qcFigW=min(max(scrSz(3),1920),round(qcFigH*16/9));
     %figHAll=round((figH-40)*min(numDays,maxPlotDays)/7)+40;
     %figAll=figure('units','pixels','position',[0 0 figW figHAll],'Name',...
     %strcat(SubjectID,'-Activity'),'NumberTitle','off','Visible','off');
     
     for itrQCF=1:numQCFigs
-        figsQC(itrQCF)=figure('units','pixels','OuterPosition',[0 0 1920 1080],'Name',...
+        figsQC(itrQCF)=figure('units','pixels','OuterPosition',[0 0 qcFigW qcFigH],'Name',...
             sprintf('%s - QC Fig. %d',SubjectID,itrQCF),'NumberTitle','off','Visible','off');
         % the title of the figure for all subplots
         sgtitle(figsQC(itrQCF),sprintf('%s - QC Fig. %d of %d',Acti4QCTbl.Filename(1),itrQCF,numQCFigs),'Interpreter', 'none');
@@ -797,7 +798,7 @@ try
         
         % save QCFigure
         % set(figsQC(itrQCF), 'Color', 'w');
-        exportgraphics(figsQC(itrQCF),fullfile(batchDir,sprintf('%s-QC-%d.png',SubjectID,itrQCF)),'Resolution',192);
+        exportgraphics(figsQC(itrQCF),fullfile(batchDir,sprintf('%s-QC-%d.png',SubjectID,itrQCF)));
         % export_fig(figsQC(itrQCF),fullfile(batchDir,sprintf('%s-QC-%d',SubjectID,itrQCF)),'-png','-r150','-p0.01');
         close(figsQC(itrQCF)); % close selected QCfigure
     end

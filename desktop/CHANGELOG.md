@@ -10,7 +10,8 @@ Changes:
    no Java, so the engine starts and stops a little faster.
 2. The licence check no longer needs Java; existing licences stay valid.
 3. Faster visualisation: same figures, about half the time.
-4. The QC figure has a fixed size (1920x1080 px, PNG at 192 dpi), so it is the same on every PC.
+4. The QC figure takes the size of the screen, but at least 1920x1080 px and at most 16:9 wide, so it is not
+   too small on small or scaled screens and not stretched on ultra-wide screens.
 
 ## 2026.12.7-beta (2026-12-08)
 
