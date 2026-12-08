@@ -273,8 +273,9 @@ try
         % hold is on for the activity patches
         hold(axsQC(itr),'on');
         % one patch object for all bouts of the day (fill with matrices makes one object per bout,
-        % which is slow to draw and export)
-        patch(axsQC(itr),ptchX,ptchY,ptchC','EdgeColor','none');
+        % which is slow to draw and export); colour indices as CData, because patch(ax,X,Y,C) takes a
+        % 1x3 C (a day with 3 bouts) as an RGB triplet
+        patch(axsQC(itr),ptchX,ptchY,0,'CData',ptchC','FaceColor','flat','EdgeColor','none');
         %correctly place the colorbar ticks and labels
         segOffst=(length(uniqAkts)-1)/length(uniqAkts)/2;
         colbar_tks=linspace(1+segOffst,length(uniqAkts)-segOffst,length(uniqAkts));
@@ -340,7 +341,7 @@ try
             % assgn the unique colormap to the axis
             colormap(axsWkly(wkNum,wkDay),actvtColMap(uniqAkts,:));
             hold(axsWkly(wkNum,wkDay),'on'); % hold is on for the activity patches
-            patch(axsWkly(wkNum,wkDay),ptchX,ptchY,ptchC','EdgeColor','none'); % one patch object per day
+            patch(axsWkly(wkNum,wkDay),ptchX,ptchY,0,'CData',ptchC','FaceColor','flat','EdgeColor','none'); % one patch object per day
             segOffst=(length(uniqAkts)-1)/length(uniqAkts)/2;
             colbar_tks=linspace(1+segOffst,length(uniqAkts)-segOffst,length(uniqAkts));
             %plot the colorbar legend for activities
