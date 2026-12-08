@@ -19,6 +19,8 @@ Changes:
 8. Fixed: a chosen diary or calibration file that does not exist (for example the last used file of a project
    copied from another PC) ran the batch without it. It is now shown as an error that blocks Start, and the
    "Last used" button is only offered when the file exists.
+9. Quality check page: the toolbar fits in one row at the default window size, and in the Figure and Table views
+   the figure or table fills the window without scrolling the page.
 
 ## 2026.12.7-beta (2026-12-08)
 

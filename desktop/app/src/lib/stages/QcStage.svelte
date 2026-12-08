@@ -208,7 +208,9 @@
 
 <svelte:window onkeydown={onKey} />
 
-<div class="head">
+<!-- qcfill: figure and table views fill the window height (+page.svelte makes the page a
+     flex column for it), so the page itself does not scroll -->
+<div class="head" class:qcfill={!!t && view !== "split"}>
   <h1>Quality check<HelpLink doc={manual("qc")} /></h1>
   {#if dir && !jobRunning}
     <label>Table
@@ -227,9 +229,6 @@
       <button class:on={view === "figure"} onclick={() => (view = "figure")} title="Figure only">Figure</button>
     </div>
     <button onclick={() => loadQc(dir, sourceChoice)} disabled={!connected || qc.loading || !!engine.busy}>Reload</button>
-    <span class="spacer"></span>
-    <button class="link" onclick={() => revealItemInDir(qc.table?.file ?? dir)} disabled={!qc.table}>QC table file</button>
-    <button class="link" onclick={() => revealItemInDir(join(dir, "QC_Distributions"))}>QC distributions</button>
   {/if}
 </div>
 
@@ -281,11 +280,17 @@
       </tbody>
     </table>
   </div>
-  <p class="muted small">{rows.length} of {t.rows.length} subject(s){search ? ` matching "${search}"` : ""}{selPos >= 0 ? `, ${selPos + 1} selected` : ""}. {keysHint}.
-    {#if !t.editable}QC_Status can be changed in the master QC table.{/if}</p>
+  <div class="countline">
+    <p class="muted small">{rows.length} of {t.rows.length} subject(s){search ? ` matching "${search}"` : ""}{selPos >= 0 ? `, ${selPos + 1} selected` : ""}. {keysHint}.
+      {#if !t.editable}QC_Status can be changed in the master QC table.{/if}</p>
+    <span class="links">
+      <button class="link" onclick={() => revealItemInDir(qc.table?.file ?? dir)} disabled={!qc.table}>QC table file</button>
+      <button class="link" onclick={() => revealItemInDir(join(dir, "QC_Distributions"))}>QC distributions</button>
+    </span>
+  </div>
 
   {#if sel && view !== "table"}
-    <div class="subject card">
+    <div class="subject card" class:fill={view === "figure"}>
       <div class="row">
         <button onclick={() => step(-1)} disabled={selPos <= 0} title="Previous subject">◀ Previous</button>
         {#if view === "figure"}
@@ -333,8 +338,11 @@
   .head { display: flex; align-items: center; gap: 0.8rem; flex-wrap: wrap; margin-bottom: 0.6rem; }
   .head h1 { margin: 0 0.6rem 0 0; }
   .head label { display: inline-flex; align-items: center; gap: 0.4rem; }
-  .search { width: 16rem; }
-  .spacer { flex: 1; }
+  .search { width: 12rem; }
+  /* subject count and hints, with the links to the files on the right */
+  .countline { display: flex; align-items: baseline; gap: 0.3rem 1rem; flex-wrap: wrap; }
+  .countline p { flex: 1 1 24rem; margin: 0.5rem 0; }
+  .countline .links { display: inline-flex; gap: 1rem; margin-left: auto; }
   .views { display: inline-flex; }
   .views button { border-radius: 0; margin-left: -1px; }
   .views button:first-child { border-radius: var(--radius) 0 0 var(--radius); margin-left: 0; }
@@ -345,7 +353,8 @@
   .pending { background: var(--accent-soft); border-radius: var(--radius); padding: 0.4rem 0.7rem; margin-bottom: 0.5rem; }
   /* the table has its own scroll area; drag the lower edge to make it taller (split view) */
   .tablewrap { height: 34vh; min-height: 8rem; resize: vertical; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
-  .tablewrap.full { height: calc(100vh - 13rem); resize: none; }
+  /* table view: the height left under the toolbar (the page is a flex column, see .qcfill) */
+  .tablewrap.full { flex: 1 1 0; height: auto; min-height: 8rem; resize: none; }
   .tablewrap.hidden { display: none; }
   /* fixed layout: widths from the colgroup, one line per row of ROW_H (22 px) */
   table.vt { border-collapse: collapse; font-size: 0.8rem; table-layout: fixed; }
@@ -377,8 +386,13 @@
   .figure { margin-top: 0.5rem; }
   .img { display: block; width: 100%; padding: 0; border: 1px solid var(--border); background: #fff; cursor: pointer; }
   .img img { display: block; width: 100%; height: auto; max-height: 78vh; object-fit: contain; }
-  /* figure view: as large as the window allows */
-  .img.big img { max-height: calc(100vh - 15rem); }
+  /* figure view: the subject card takes the height left under the toolbar and the figure
+     as much of it as it can (scaled down, aspect kept), whatever wraps above it */
+  .subject.fill { flex: 1 1 0; min-height: 14rem; display: flex; flex-direction: column; margin-bottom: 0; }
+  .subject.fill .figure { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+  .img.big { flex: 1 1 0; min-height: 0; display: flex; justify-content: center; align-items: flex-start;
+    border: none; background: none; }
+  .img.big img { width: auto; height: auto; max-width: 100%; max-height: 100%; border: 1px solid var(--border); background: #fff; }
   /* the figure of the previous subject while the selection moves on (key held down) */
   .img.late img { opacity: 0.45; }
 </style>

@@ -146,4 +146,7 @@
   .content { max-width: 1100px; padding: 1.25rem 1.5rem 2rem; }
   /* pages that use the whole window (quality check: table and figures) */
   .content.wide { max-width: none; padding: 0.9rem 1.1rem 1.5rem; }
+  /* quality check figure/table view: the page is exactly the window height and the figure or
+     table fills what is left (QcStage), so wrapped toolbars never make the page scroll */
+  .content.wide:has(:global(.qcfill)) { height: 100%; box-sizing: border-box; display: flex; flex-direction: column; padding-bottom: 0.9rem; }
 </style>
