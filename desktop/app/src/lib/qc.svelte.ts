@@ -81,6 +81,13 @@ export function discardStatus() {
   qc.pending = {};
 }
 
+/** the project was refreshed (for example after a batch run): read the QC table again the next time the
+ *  QC page is shown; the selection and unsaved QC_Status changes are kept */
+export function invalidateQc() {
+  qc.table = null;
+  qc.error = "";
+}
+
 /** forget the shown table and selection (project closed or another one opened) */
 export function resetQc() {
   qc.projectDir = "";

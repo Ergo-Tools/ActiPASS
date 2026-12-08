@@ -3,6 +3,7 @@
 
 import { engine, request, addLog, errorText } from "./engine.svelte";
 import { loadPref, savePref } from "./prefs";
+import { invalidateQc } from "./qc.svelte";
 
 export interface ProjectSummary {
   totalFiles: number;
@@ -75,6 +76,7 @@ export async function openProject(dir: string) {
     const same = project.info?.dir === info.dir;
     project.info = info;
     clearBatchSummary(); // opened or reloaded: read the batch counts again
+    if (same) invalidateQc(); // reloaded (e.g. after a batch run): the QC page reads its table again
     if (!same || !info.batches.includes(project.batch)) project.batch = info.lastBatch;
     project.recent = [dir, ...project.recent.filter((d) => d !== dir)].slice(0, 8);
     savePref("recentProjects", project.recent);
