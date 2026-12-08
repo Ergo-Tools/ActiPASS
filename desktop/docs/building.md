@@ -73,9 +73,9 @@ To try changes while you work on the user interface, start the app in developmen
 npx tauri dev
 ```
 
-The window reloads when you change a file under `src/`. A development build starts MATLAB by default
-(this is how the developers run the engine source); on the **Engine** page choose **Installed engine**
-to use the installed engine instead.
+The window reloads when you change a file under `src/`. A development build starts the engine in
+MATLAB by default; on the **Engine** page choose **Installed engine** to use the installed engine
+instead (the choice is kept).
 
 ## 5. Where things are
 

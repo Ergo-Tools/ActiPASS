@@ -1,706 +1,475 @@
-Actipass Version 2026.12.8 (not released yet)
+Actipass Version 2026.12.8 (2026-12-08)
 #############################################
 
 Changes:
-1. The desktop app's engine is built with MATLAB R2026b (MATLAB Runtime R2026b). The classic app and the CLI are
-   still built with R2024b.
-2. The licence check of the distributed binaries no longer needs Java; existing licences stay valid.
-3. Faster visualisation (library/VisualizeActvts.m): one patch object per day for the activity bouts, and weekly
-   figures only when they are saved (VISUALIZE full/extra). Same figures, about half the time.
-   The CLI's QC figures (cli/cli_weekly_plots.m) use the same one-patch-per-day drawing.
-4. The QC figure takes the size of the screen, but at least 1920x1080 px and at most 16:9 wide, so it is not
-   too small on small or scaled screens and not stretched on ultra-wide screens (library/VisualizeActvts.m).
-5. QC figure warnings: "_", "^" and braces are shown as written (a "_" made a subscript), and a long list is
-   cut to fit the text box, ending with "... N more warnings: see <ID> - Warnings.txt".
-6. Weekly figures: days without data show "No data" instead of an empty legend and colour bar. The pie chart
-   figure has no empty band under its title (its height follows the number of charts).
-7. The settings that made the statistics tables are kept in <project>\ProjectSettings\Actipass_StatsTables.json
-   (before: in the project folder; an existing file is moved at the next statistics run) (stats/statsTablesInfo.m).
+1. The desktop app's engine uses the MATLAB Runtime R2026b (installed by the engine setup). The classic app and
+   the CLI still use R2024b.
+2. The licence check no longer needs Java and is faster. Existing licences and licence requests stay valid (also
+   in the CLI).
+3. Faster visualisation in the classic app, the desktop app and the CLI: the same figures in about half the time.
+4. The QC figure takes the size of the screen, but at least 1920x1080 px and at most 16:9 wide.
+5. QC figure warnings: "_", "^" and braces are shown as written (a "_" made a subscript), and a long list is cut
+   to fit the text box ("... N more warnings: see <ID> - Warnings.txt").
+6. Weekly figures show "No data" for days without data. The pie chart figure has no empty band under its title.
+7. The settings that made the statistics tables are kept in ProjectSettings\Actipass_StatsTables.json in the
+   project folder (an existing file in the project folder itself is moved there at the next statistics run).
 
 Actipass Version 2026.12.7 (2026-12-08)
 #############################################
 
 Changes:
-1. Diary: new forced-wear events "FW", "ForceW", "ForcedW" and "MW" (forced or manual wear), the opposite of
-   the non-wear events NW, MNW, FNW and ForcedNW. Non-wear found by the automatic algorithm in a forced-wear
-   period is ignored and the detected activities are kept; use it only when the participant surely wore the
-   accelerometer (for example sitting very still for a long time). It is applied last, after the night
-   correction and the diary non-wear (library/ProcessNonWearAndBedtime.m), and also in the non-wear of the
-   quality check (library/NotWornQC.m), so forced-wear periods at the start or end of the data are not trimmed
-   and are used for the flip/rotation checks. Like any diary event it ends at the next event, and its time is
-   reported under the event name (for example "FW"), not under Work or Leisure. The example diary
-   (docs/Extra/ActiPASS-Diary-example.xlsx) shows it; its instructions now say "Actipass".
-2. Fixed: in the non-wear functions a diary event also covered the first second of the next event (for example
-   one second of non-wear after a diary NW event, or one second of the next event treated as night). An event now
-   ends one second before the next one starts, as in the diary event tables (library/ProcessNonWearAndBedtime.m,
-   library/NotWornQC.m, algorithms/FindNonWearTrunk.m).
-   Changes non-wear by at most one second per diary event boundary; no change on two test subjects.
-3. Actipass CLI 2026.12.7: the same forced-wear events and the event boundary fix.
+1. Diary: new forced-wear events "FW", "ForceW", "ForcedW" and "MW" (forced or manual wear), the opposite of the
+   non-wear events NW, MNW, FNW and ForcedNW. Non-wear found by the automatic algorithm in such a period is
+   ignored, also at the start and end of the data. Use them only when the participant surely wore the
+   accelerometer (for example sitting very still for a long time). Their time is reported under the event name.
+   The example diary shows them.
+2. Fixed: in the non-wear detection a diary event also covered the first second of the next event. This changes
+   non-wear by at most one second per diary event boundary.
+3. Actipass CLI 2026.12.7: the same forced-wear events and fix.
 
 Actipass Version 2026.12.6 (2026-12-07)
 #############################################
 
 Changes:
-1. Statistics: the check before a run (GUI, desktop app) no longer looks at the files of every ID, so it
-   takes a few seconds (about 3 s instead of 15 s for 4500 IDs on a network drive). The files of every ID
-   (and its metadata, with Lie/Sit bouts or stat domains) are checked once, at the start of the run, with
-   the whole progress bar ("Checking the files of the n IDs: k of n"; it can be canceled); IDs with missing
-   files are left out with a warning, as before. With the raw+posture intensity algorithm, batches processed
-   with "posture" are reported before the run, from their settings files (stats/checkStatsRun.m,
-   stats/genStats.m).
-2. Actipass CLI 2026.12.6 (cli/): no changes (version only).
+1. Statistics: the check before a run takes a few seconds, also for large projects on a network drive (about 3 s
+   instead of 15 s for 4500 IDs). The files of every ID are checked once when the run starts, with progress
+   (it can be canceled); IDs with missing files are left out with a warning, as before. With the raw+posture
+   intensity algorithm, batches processed with "posture" are reported before the run.
 
 Actipass Version 2026.12.5 (2026-12-07)
 #############################################
 
 Changes:
 1. Lying, time-in-bed, sleep and non-wear-correction settings that do not work together are changed, with a
-   message (new library/checkProcessSettings.m; used by library/LoadSettings.m, the processing before a
-   batch, the options GUI, the desktop app and the CLI). After activity detection, sitting and lying are one
-   posture; only a lying algorithm tells them apart, and the automatic time-in-bed filters lying:
-   - Lying algorithm "trunk" needs a trunk accelerometer (otherwise "auto", as before in the GUI).
-   - Lying algorithm "diary": the time-in-bed is "diary" too (the diary bed periods are lying).
-   - Time-in-bed "auto1"/"auto2" need a lying algorithm (auto, algA, algB, trunk); with lying "off" only
-     "diary" or "off" (otherwise "off").
-   - Sleep "In-Bed" needs a time-in-bed; "InOut-Bed" also needs a lying algorithm (otherwise "In-Bed", or
-     "off" without time-in-bed); "diary" needs the diary time-in-bed (as before).
-   - Non-wear correction "lying" needs lying algorithm auto, algA or algB (otherwise "fixed", which is what
-     it did before).
-2. Without a lying algorithm (lying "off", or "trunk" without trunk data), Sit and Lie (and their bout
-   variables) are empty (NaN) in the daily QC table (timeSit, timeLie) and the statistics
-   (stats/genVariables.m); SitLie is given. The QC figures show the Sit/Lie time
-   (library/VisualizeActvts.m). Projects must be reprocessed for the statistics.
-3. Fixed (library/ProcessNonWearAndBedtime.m): the non-wear correction "lying" used lying-based night
-   periods only with lying algorithm algA or algB, not with the default "auto": with the default settings it
-   behaved as "fixed" (night 22:00-08:00 outside diary bed periods). Now "auto" is included, which can change
-   non-wear (and so all results) of default-settings projects. The non-wear correction "extra" with lying
-   algorithm algA or algB stopped with an error; it now works as described.
-   Tested on 121 thigh files with ProPASS settings: non-wear changed on 3 of 996 days with a diary
-   (+1.1 h in total) and on 8 of 999 days without a diary (+2.1 h); no day QC status or number of valid
-   days changed.
-4. The options GUI: the bedtime algorithm is now called "Time-in-bed Alg".
-5. Actipass CLI 2026.12.5 (cli/): the same settings guard (trunk lying becomes auto: the CLI has no trunk
-   accelerometer), the non-wear correction fix, and Lie and Sit empty in the daily table when the lying
-   algorithm is off. The binaries distributed by the developers need a valid Actipass licence (exit status
-   6 without one). Builds from this public source do not check a licence (cli/cli_licence.m).
-6. Statistics: checks before any ID is processed (new stats/checkStatsRun.m, called by stats/genStats.m;
-   the GUI and the desktop app show its warnings and ask before generating):
-   - Stops the run: no master QC table; the selected batch has no IDs in it; no IDs after the QC filter;
-     calf/trunk on without calf/trunk data; trunk event table format conflict (as before); a master stats
-     table open in another program (e.g. Excel), which before failed only at the end of the run.
-   - IDs whose per-second data or metadata are missing (e.g. output deleted) are left out with a warning
-     (before, the run stopped at that ID). IDs without raw+posture output, when that intensity algorithm is
-     chosen, are also left out with a warning (before, the run did not start).
-   - Warnings: batches processed with different settings (Actipass version, lying, time-in-bed, sleep,
-     non-wear correction, intensity, cadence algorithm); batches without a settings file; Lie/Sit bout
-     variables when some IDs had no lying detection; stat domains without matching diary events; batches
-     processed with trunk or calf while it is off in the stats (as before); a master stats table made with
-     other column-changing settings, which is backed up and replaced if its columns differ (the settings that
-     made each master table are saved in <project>/Actipass_StatsTables.json, new stats/statsTablesInfo.m).
-   - Statistics settings that do not work together are changed with a message (new
-     stats/checkStatsSettings.m): individual RMR needs personal data and the raw+posture intensity
-     algorithm; bouts need bout variables.
-   Statistics results are unchanged (checked on 121 IDs).
-7. GUI: the "can take a long time" question before processing is asked only from 50 files (was 11).
+   message (classic app, desktop app and CLI):
+   - lying algorithm "trunk" needs a trunk accelerometer (otherwise "auto"); lying "diary" also sets the
+     time-in-bed to "diary";
+   - time-in-bed "auto1" and "auto2" need a lying algorithm; sleep "In-Bed" needs a time-in-bed, and
+     "InOut-Bed" also a lying algorithm;
+   - non-wear correction "lying" needs lying algorithm auto, algA or algB (otherwise "fixed").
+2. Without a lying algorithm, Sit and Lie (and their bouts) are empty in the daily QC table and the statistics;
+   SitLie is given. Reprocess projects for the statistics.
+3. Fixed: the non-wear correction "lying" did not use the lying-based nights with the default lying algorithm
+   "auto" (it worked as "fixed"). This can change non-wear, and so the results, of projects with default
+   settings (in a test of 121 files: 11 of about 2000 days, no change in valid days). "extra" with algA or algB
+   no longer stops with an error.
+4. Statistics are checked before the run starts:
+   - it stops when there is no master QC table, no IDs to process, or a master statistics table is open in
+     another program (for example Excel);
+   - IDs with missing files are left out with a warning (before, the run stopped at that ID);
+   - warnings for batches processed with different settings, stat domains without matching diary events, and a
+     statistics table made with other settings that change its columns (it is backed up and replaced if its
+     columns differ);
+   - statistics settings that do not work together are changed with a message.
+   Statistics results do not change.
+5. The "can take a long time" question before processing is asked only from 50 files (was 11).
+6. Actipass CLI 2026.12.5: the same settings checks and fix. The CLI programs distributed by the developers
+   need a valid Actipass licence again; builds from the public source do not.
 
 Actipass Version 2026.12.4 (2026-12-06)
 #############################################
 
 Changes:
-1. Fixed: with the bedtime setting "off" (or when bedtime detection fails) or the sleep algorithm "off",
-   every valid day was flagged as "no sleep interval" (daily flag NoSleepInt), so the statistics marked
-   all days after the first valid day NotOK (Day_QC; e.g. "No valid data for ProPASS table"). Sleep was not
-   detected at all, which is not "no sleep". Processing sets NoSleepInt only when bedtime
-   detection worked and a sleep algorithm is on (as the QC flag NotEnoughSI), and the statistics
-   (stats/genDlyTable.m) ignore it on days without bedtime detection, so projects processed before this
-   version need no reprocessing for that case (with bedtime on but the sleep algorithm off, reprocess them).
-   Results with bedtime and sleep detection on do not change.
-2. Values that were not detected are empty (NaN), not 0 (processing; stats/genStats.m, stats/genVariables.m, library/findDistributions.m):
-   - daily QC table (DailyActivity.csv, Actipass_Daily_LongFormat_QCFile): timeBed when bedtime detection is
-     off or failed; timeSI and timeSlpInBD also when the sleep algorithm is off; timeLieStill unless the sleep
-     algorithm is InOut-Bed; timeKneel and AngleCalfWalk without calf data.
-   - statistics (daily, ProPASS wide and events tables): Bedtime, and SleepInterval, SlpIntNW, Sleep,
-     SleepInBed, Awake, AwakeNW and LieStill in the same cases (the metadata file now records what was
-     detected). Projects must be reprocessed for this.
-   - The QC distribution figures leave such values out.
-3. Actipass CLI 2026.12.4 (cli/): the daily table (<ID>_dailyact.xlsx) adds, as in the app's daily QC table, Start,
-   End, TotalDur, ValidDur and Day_QC (daily QC status as in the stats) after Date, and after the activity
-   minutes (unchanged) Steps, avgCadence, nRises, SlowWalk, FastWalk, SitLie, SleepInt, TimeInBed (durations
-   in minutes), thighRef, refPosInfo and the daily QC flags NoWlk, TooMuchOther, TooMuchStair, NotEnoughWear
-   and NoSleepInt. Values that were not detected are empty (as in the app). Fixed: the
-   weekly figure was not saved when the bedtime setting is "off".
-
-
-
+1. Fixed: with the bedtime setting "off" (or when bedtime detection failed) or the sleep algorithm "off", every
+   valid day was flagged "no sleep interval", so the statistics marked all days after the first valid day NotOK.
+   Projects processed earlier need no reprocessing for this, unless bedtime was on and sleep off.
+2. Values that were not detected (time in bed, sleep interval, sleep, LieStill, kneeling without calf data) are
+   empty instead of 0 in the daily QC table and the statistics; the QC distribution figures leave them out.
+   Reprocess projects for this.
+3. Actipass CLI 2026.12.4: the daily table has the columns of the app's daily QC table (start and end, durations,
+   Day_QC, steps, cadence, rises, time in bed, sleep interval, reference position and the daily QC flags).
+   Fixed: the weekly figure was not saved with the bedtime setting "off".
 
 Actipass Version 2026.12.3 (2026-12-06)
 #############################################
 
 Changes:
-1. No change in the processing or statistics results of the classic app and the desktop app.
-2. algorithms/thighRefPosition.m (new): the thigh reference position of one day (setting REFPOSTHIGH: auto1,
-   auto2, diary or default, with the fallbacks between them), shared by the Actipass app and CLI. It does no
-   logging itself; it returns its messages.
-3. library/toActipassFrame.m maps the axes in two steps: the brand mapping, then the placement on the thigh
-   (front, right or left side), which now works for every brand. The apps still use the placement for SENS
-   and Movisens files only.
-4. Actipass CLI 2026.12.3 (cli/): closer to the Actipass app (see cli/ReadMe_CLI.txt and the wiki page):
-   - the same axes mapping (toActipassFrame) and resampling (resampleAcc) as the app. ActiGraph files
-     (.gt3x and CSV) were read with the opposite sign on all three axes; the automatic orientation
-     correction made up for most of it (in a test file 99.98% of the seconds have the same activity),
-     but it was reported as "flipped" instead of "rotated".
-   - the settings for thigh reference position (auto1, auto2, diary, default), cadence algorithm (FFT or
-     Motus; Wavelet1/Wavelet2 fall back to FFT) and calibration method (auto, file with the new option
-     cal, or off) are used. WAV files are not auto-calibrated (as in the app).
-   - the daily steps and walking/running are found as in the app (cadence on the calendar day, run and
-     walk filtering after the running correction), and Axivity CWA/WAV temperature is used by the
-     non-wear detection.
-   - the outlier flags use the same limits and units as the app (before, the CLI compared seconds with
-     limits in hours or minutes); if orientation correction fails, processing continues without it (as
-     in the app).
-   - new QC file <ID>_actipass_QC.csv (option qc) with the columns of the app's QC table, and a new exit
-     status (process exit code, 0-5). The decimal return code is kept as "legacy return code"
-     (deprecated); reference position problems now count once per file.
-   - fixed: files where the first or last day has less than 30 s of data (e.g. SENS exports that end at
-     midnight) stopped with an error; a crash when the bedtime setting is "off"; ActivPAL .npy files are
-     reported as not supported.
-   - in tests on Axivity CWA/WAV, ActivPAL and ActiGraph files 99.98% of the seconds have the same
-     activity as with the previous version; WAV files can be trimmed more at the end (temperature).
-5. Actipass desktop app 2026.12.3-alpha (desktop/): no change (see desktop/CHANGELOG.md).
-6. main/Actipass_example_workflow.m now processes an Axivity CWA file and lists the files it needs. Fixed:
-   repeated or decreasing timestamps stopped the resampling (now toActipassFrame and resampleAcc); a first or
-   last day with less than 30 s of data could stop it with an error; a failed orientation check replaced the
-   data. It now uses the temperature for non-wear, the lying algorithm of the LIEALG setting, and finds
-   cadence and the run/walk filtering as the app does: in a test file all seconds have the same activity and
-   cadence as the CLI. The output CSV has Time, Activity and Cadence.
-
-
-
+1. No change in the results of the classic app and the desktop app.
+2. Actipass CLI 2026.12.3: closer to the app (see ReadMe_CLI.txt):
+   - the same axes mapping and resampling as the app (ActiGraph files were read with the opposite sign on all
+     axes; the orientation correction made up for most of it, but reported "flipped" instead of "rotated");
+   - the app's thigh reference position, cadence and calibration settings, and daily steps and walking as in
+     the app;
+   - a new QC file <ID>_actipass_QC.csv and a new exit status (0-5);
+   - fixed: files with less than 30 s of data on the first or last day, and the bedtime setting "off", stopped
+     with an error.
+   In tests 99.98% of the seconds have the same activity as with the previous version.
 
 Actipass Version 2026.12.2 (2026-12-03)
 #############################################
 
 Changes:
 1. No change in processing or statistics results.
-2. algorithms/lyingAlgA.m: header comment names the function correctly (it cites, as lyingAlgB.m, the
-   validation paper Hettiarachchi et al. 2021, Sensors 21(3):904, doi: 10.3390/s21030904).
-3. Documentation (wiki): diary time in bed ("Bed", "bedtime", "Night") can be a stat domain like other diary
-   events (e.g. "Work Leisure Night"); then it is not counted as leisure (setting DBedAsLeis). This was already
-   supported (stats/genDlyTable.m).
-4. Actipass desktop app 2026.12.2-alpha (desktop/): one batch selection for the whole app, the QC counts of the
-   selected batch on the Project page (new engine method project.batchSummary, desktop/protocol/README.md), and
-   clearer settings help for Lying algorithm and Stat domains (see desktop/CHANGELOG.md).
-5. Actipass CLI 2026.12.2 (cli/): version only.
-
+2. The wiki describes the lying algorithms algA and algB (with their validation paper), and that diary time in
+   bed ("Bed", "bedtime", "Night") can be a stat domain.
+3. Actipass desktop app 2026.12.2-alpha: one batch selection for the whole app (see its change log).
 
 Actipass Version 2026.12.1 (2026-12-01)
 #############################################
 
 Changes:
-1. New experimental cadence algorithm "Motus" (setting CADALG = "Motus"; library/findCadenceMotus.m,
-   library/LoadSettings.m): a MATLAB port of the step-rate estimator of ActiMotus
-   (https://github.com/actimotus/actimotus, BSD 3-Clause). Cadence from the thigh's angle from vertical: each
-   stride rate is scored by the sum of its first 4 harmonics in a 4 s window, checked for octave errors and
-   doubled. FFT (library/findCadenceN.m) stays the default. In a free-living test (16 recordings, 125 days) the
-   two agreed within 10% on 72% of walking seconds; Motus gave lower cadence in short, irregular walking
-   (sometimes half of it) and 8-23% fewer steps per day. Check its results before you use them.
-2. The wavelet cadence algorithms "Wavelet1" and "Wavelet2" (not included here, see algorithms/README.md) are now
-   marked experimental (library/LoadSettings.m comment, desktop settings). In a test on three projects (32
-   recordings, 251 days) they found no cadence in 21-25% of the walking seconds and 41-45% of stair walking;
-   Wavelet1 finds none in running. They gave 14-21% fewer steps per day than FFT.
-3. Actipass desktop app 2026.12.1-alpha (desktop/): the Motus option in the settings
-   (desktop/engine-matlab/settings.schema.json), Wavelet1/Wavelet2 shown as experimental, and a warning in the
-   checks for all three (see desktop/CHANGELOG.md).
-4. Actipass CLI 2026.12.1 (cli/): version only (the CLI always uses the FFT cadence algorithm).
-
+1. New experimental cadence algorithm "Motus" (setting "Cadence Alg"), ported from ActiMotus. FFT stays the
+   default. In a test (16 recordings, 125 days) Motus gave a lower cadence in short, irregular walking and 8-23%
+   fewer steps per day than FFT: check its results before you use them.
+2. The cadence algorithms "Wavelet1" and "Wavelet2" are marked experimental: in a test they found no cadence in
+   about a quarter of the walking and gave 14-21% fewer steps per day than FFT.
 
 Actipass Version 2026.11.7 (2026-11-27)
 #############################################
 
 Changes:
-1. The raw+posture intensity algorithm (EXPERIMENTAL: check its results before you use them) is now part of this
-   repository in a MATLAB version: algorithms/intensityPAEE.m with the models in algorithms/IntensityModels.json
-   (setting INT_ALG "raw+posture (M)"; no R needed, about 1-2 s for a 7-day recording). The original R version
-   ("raw+posture (R)", needs R) is kept in the programs but is not included here; it will be hosted in a separate
-   repository. Both versions use the same features and models and give the same PAEE (checked on nine
-   recordings: differences <5e-15 kJ/kg/min, no changed intensity class). Settings saved with "raw+posture" are
-   read as "raw+posture (R)" (library/LoadSettings.m, new library/intensityAlg.m).
-2. Both versions write "<ID> - PAEE.bin" (PAEE per 10 s window with the time, activity and the features the
-   models use), an Actipass binary table (new library/readAPBin.m and writeAPBin.m). "<ID> - rawAcc.mat",
-   "- ActOnly1s.mat", "- PAEE.csv" and "- intensity_calculation.rds" are no longer written. stats/genStats.m reads
-   PAEE.bin, or the PAEE.csv of projects processed earlier. The R version is about 2x faster, and its temporary
-   input files (~0.5 GB for 7 days) go to the local temp folder instead of the project folder.
-3. Statistics (stats/genStats.m): the 10 s PAEE is applied to the seconds of its own window. Before, each second
-   took the PAEE of the nearest window start, so the seconds 6-9 of a window took the next window's PAEE (and
-   second 5 either). Intensity times change slightly (e.g. a few minutes per day between classes).
-4. algorithms/genTrnkVariables.m: the sample rate of the trunk angles is the resample frequency of processing
-   (ParamsAP.Fs) instead of a fixed 25 Hz (results unchanged at the default 25 Hz).
-5. mergeSleepData.m moved from algorithms/ to stats/ (it merges the sleep data of a processed project).
-6. Actipass desktop app 2026.11.7-alpha (desktop/): the two raw+posture versions in the settings; the source of
-   the 2026.11.6-alpha changes is now also here (engine restart after sleep, licence files of readGT3xMex in the
-   installer, `npm run clean`) (see desktop/CHANGELOG.md).
-7. raw+posture: 10 s windows mostly kneeling (calf accelerometer) get a fixed PAEE of 0.108 kJ/kg/min (1.55 MET,
-   as MET_Kneel) in "<ID> - PAEE.bin" instead of 0 (algorithms/IntensityModels.json; the fixed entries have
-   names, used in the log of algorithms/intensityPAEE.m). The statistics still give each kneeling second the MET
-   of the posture algorithm (MET_Kneel, or the walking MET of its cadence).
-8. raw+posture statistics (stats/genVariables.m): seconds of standing, moving, walking, running, stairs, cycling
-   or other in a 10 s window that is mostly lying, sitting or sleep (PAEE 0) had no intensity class (0.3-0.5% of
-   the awake time, missing from the SED/LPA/MPA/VPA times). They now get the MET of the posture algorithm as
-   PAEE, as kneeling does. LPA, MPA and VPA times increase slightly.
-
-
-Actipass Version 2026.11.6 (2026-11-26)
-#############################################
-
-Changes:
-1. ActiGraph .gt3x files are read in memory: the reader (utils/readActGT3x.m with utils/ActiGraph/readGT3xMex)
-   no longer unzips the file into a temporary folder (about 0.5 GB of temporary files for a week at 100 Hz). It
-   is about twice as fast and needs about 40% less memory; the data read are identical. readGT3xMex now
-   includes miniz 3.0.2 (MIT licence, utils/ActiGraph/miniz.c, miniz.h and LICENSE-miniz.txt); its licence text
-   is also in NOTICE-readGT3xMex.txt, which is installed with the programs. Also in Actipass CLI 2026.11.6 and
-   the desktop app.
-2. Warnings during processing (for example "Error reading file", "Less than 60s data in file", the reference
-   position and diary event warnings) no longer end with an extra empty line in the log (in the desktop app,
-   an empty line in the log).
-3. Actipass desktop app 2026.11.6-alpha (desktop/): after the computer slept, the app restarts the engine and
-   explains why it stopped, instead of "Engine failed" (see desktop/CHANGELOG.md).
-
+1. The raw+posture intensity algorithm (still experimental: check its results before you use them) has two
+   versions (setting "Intensity Alg"): "raw+posture (M)", computed in Actipass without R, and "raw+posture (R)",
+   the R module as before. Both give the same PAEE. Settings saved with "raw+posture" use "raw+posture (R)".
+2. "raw+posture (R)" is about 2x faster, and its large temporary files go to the local temp folder instead of
+   the project.
+3. The PAEE output is "<ID> - PAEE.bin". The files "<ID> - rawAcc.mat", "- ActOnly1s.mat", "- PAEE.csv" and
+   "- intensity_calculation.rds" are no longer written; statistics still read PAEE.csv of earlier projects.
+   The R package R.matlab is no longer needed.
+4. Statistics: each 10 s PAEE value is applied to the seconds of its own window (before, partly to those of the
+   previous window). Intensity times change slightly.
+5. raw+posture: kneeling gets a fixed PAEE (1.55 MET), and standing, moving or walking seconds in a window that
+   is mostly sitting, lying or sleep get the MET of the posture algorithm (before, they had no intensity class).
+   LPA, MPA and VPA times increase slightly.
 
 Actipass Version 2026.11.5 (2026-11-25)
 #############################################
 
 Changes:
-1. ActiGraph .gt3x files are read directly, without an ActiLife CSV export (new utils/readActGT3x.m with the MEX
-   reader utils/ActiGraph/readGT3xMex, ported from the R package read.gt3x). The file dialog option "ActiGraph
-   GT3X or CSV Files" (library/open_accfiles.m) and Excel file lists accept .gt3x; the data are processed as
-   ActiGraph CSV files are (same axes and lying algorithm). Also in Actipass CLI 2026.11.5 (cli/) and the
-   desktop app.
-2. readGT3xMex is licensed under the EUPL v1.2 (utils/ActiGraph/LICENSE-EUPL-1.2.txt and
-   NOTICE-readGT3xMex.txt, LICENSES/EUPL-1.2.txt); the rest of utils/ stays BSD 3-Clause (see utils/README.md).
-   The licence, notice and source readGT3xMex.cpp are installed next to the Actipass, Actipass CLI and Actipass
-   Engine programs.
-3. Actipass desktop app 2026.11.5-alpha (desktop/): .gt3x files in the file dialog ("ActiGraph GT3X" filter)
-   and Excel file lists (see desktop/CHANGELOG.md).
-
+1. ActiGraph .gt3x files are read directly, without an ActiLife CSV export (also in the CLI and the desktop app).
+2. The .gt3x reader (ported from the R package read.gt3x) is licensed under the EUPL v1.2. Its licence, notice
+   and source are installed with the programs.
 
 Actipass Version 2026.11.4 (2026-11-25)
 #############################################
 
 Changes:
-1. The name is written "Actipass" in the documentation, messages and the apps. Renamed: library/toActipassFrame.m
-   (was toActiPASSFrame.m), main/Actipass_example_workflow.m and conf/Actipass_UI.conf; the CLI reads
-   Actipass_UI.conf (the same file on Windows). Licence file names (ActiPASS.lic/.key) are unchanged.
-2. The "raw+posture" intensity algorithm is marked as experimental: check its results before you use them.
-3. Example configuration files (conf/): Actipass_UI.conf has the settings INT_ALG, varsBout and the personal data
-   settings PERSDATA, PERSRMR and pers_file; the unused VarsBout was removed from AktDetect_UI.conf.
-4. Actipass desktop app 2026.11.4-alpha (desktop/): Actipass icon for the app and its installer, new About logo,
-   a shortcut from the Statistics page to the statistics options, help for the automatic time-in-bed settings and
-   the quality check thresholds. The generic protocol layer of the engine is now published in
-   desktop/engine-matlab/ (see desktop/CHANGELOG.md and desktop/engine-matlab/README.md).
-5. Fixed (stats/genStats.m): generating statistics crashed ("Unrecognized function or variable 'finlTrnkDT'")
-   when the trunk accelerometer was off but "Save trunk angle data" (SAVETRNKD) was on.
-6. Kneeling (calf accelerometer) gets an intensity: the new algorithm parameter MET_Kneel (default 1.55 MET, as
-   standing; in the 2024 Adult Compendium static kneeling equals standing quietly) or, with a cadence, the walking
-   MET of that cadence, as for "Other". Before, kneeling time was in none of the intensity classes. With the
-   raw+posture algorithm kneeling gets the same values as PAEE. conf/AktDetect_UI.conf has MET_Kneel.
-7. Statistics of projects with batches processed with and without the trunk or calf accelerometer: participants
-   without calf data get empty (NaN) kneeling variables (Kneel, TooMuchKneel, AngleCalfWalk) instead of 0, and
-   participants processed without the trunk get empty trunk variables (trunk data files of an earlier batch are
-   no longer used); a warning lists them. A warning also names batches processed with the trunk or calf
+1. The name is written "Actipass" in the programs and the documentation (the licence files keep their names).
+   New logo.
+2. The raw+posture intensity algorithm is marked experimental: check its results before you use them.
+3. Fixed: generating statistics stopped with an error when the trunk accelerometer was off but "Save trunk angle
+   data" was on.
+4. Kneeling (calf accelerometer) gets an intensity: the new algorithm parameter MET_Kneel (default 1.55 MET, as
+   standing) or, with a cadence, the walking MET of that cadence. Before, kneeling was in no intensity class.
+5. Projects with batches processed with and without the trunk or calf accelerometer: missing trunk or kneeling
+   variables are empty, with a warning. A warning also names batches processed with the trunk or calf
    accelerometer when it is off in the statistics.
-8. stats/genTrnkVariables.m: trunk variables use the resample frequency of processing (algorithm parameter Fs)
-   instead of a fixed 25 Hz.
+6. Trunk variables use the resample frequency of processing instead of a fixed 25 Hz.
 
-
-Actipass Version 2026.11.3 (2026-11-22)
+Actipass Version 2026.11.3 (2026-11-21)
 #############################################
-(summary of the private versions 2026.10.1 to 2026.11.3 since the last public release)
-
-New: Actipass desktop app
-1. A new desktop app with a new user interface is released together with the classic app, with the same
-   version number and the same processing. Its source code is published in ./desktop under GPL-3.0-or-later
-   (see desktop/README.md and desktop/CHANGELOG.md); the processing engine it starts is distributed in
-   compiled form under the End-User License Agreement.
 
 Changes and new features:
-1. Stats generation can save a time series output at a given epoch length, and stops early with a clear message
-   when the batch settings conflict with the stats settings.
-2. Integrated whole-body vibration (WBV, ISO 2631) prediction for sitting segments.
-3. Bout variables can be selected in the UI.
-4. "raw+posture" intensity algorithm: the R module is about 7 times faster and needs only the R libraries
-   data.table, earth and R.matlab; a readable run log (<ID> - IntAlgOut.txt); the library check reports an
-   error when a library cannot be installed.
-5. Orientation quality check: the 90 degree rotation test is done per worn period and reported separately;
-   not-worn segments get the default orientation; a possible orientation change within a worn period is warned
-   about.
-6. Diary: diary times are matched to the processed data on whole seconds; diary times that are not on a whole
-   second, or fall on no processed second, are warned about (Diary_Warnings).
-7. Merge sleep data, sit-to-stand angular velocity and clinical sit-to-stand counts: optional file exclusion
-   based on the automatic QC (None, NotOK, Check+NotOK).
-8. The Image Processing Toolbox is no longer needed.
-9. Licence check and request read the network adapters with PowerShell Get-NetAdapter (getmac misses some
-   modern adapters, e.g. Wi-Fi 7).
-10. Stats generation with personal data (optional): a table with SubjectID, Age, Sex, Height and Weight. Each
-    person's height replaces 170 cm in the height-adjusted cadence-MET equation (O'Brien et al. 2020), and for
-    raw+posture the person's resting metabolic rate (Mifflin-St Jeor) can be 1 MET of the PAEE intensity cut-offs.
-11. Newly published source files: mergeSleepData, genClinicSitToStandTable, calculate_wbv_segments,
-    load_AX3_iso2631, iso2631_wbv, FindNonWearTrunk (algorithms); CalibrateData, downsampleTable,
-    matchDiaryTicks, timeToSec, MaxIncTid, movingMode, removeShortRuns, resampleAcc, toActiPASSFrame,
-    readCalFile, VisualizeActvts, findDistributions, readPersonalData (library); cli_diary_tick_warnings (cli).
+1. First release of the Actipass desktop app, a new user interface with the same processing and results.
+2. raw+posture intensity algorithm: the R module is about 7 times faster (PAEE unchanged) and needs only the R
+   libraries data.table, earth and R.matlab; a library that cannot be installed is reported at "Process Start".
+   "<ID> - IntAlgOut.txt" is a readable log of the R call.
+3. Orientation check: the 90 degree rotation test is done per worn period, only for recordings of at least a day
+   with walking, and reported separately (Rot90 time); an orientation change within a worn period is warned about.
+4. Statistics stop early, with a clear message, when the batch settings conflict with the statistics settings.
+5. Statistics with personal data (optional): a table with SubjectID, Age, Sex, Height and Weight. Each person's
+   height is used in the cadence-MET equation, and for raw+posture the person's resting metabolic rate
+   (Mifflin-St Jeor) is 1 MET of the PAEE intensity cut-offs.
+6. Tools: merge sleep data, sit-to-stand angular velocity and clinical sit-to-stand counts can leave out files by
+   their QC status.
+7. Licence: the network adapters are read with PowerShell (some adapters, for example Wi-Fi 7, were missed).
+8. The Image Processing Toolbox is no longer needed to run Actipass from source.
+
+Bugfixes:
+1. raw+posture: files whose raw data ended a few samples past a whole second got no PAEE.
+2. Tools: sit-to-stand angular velocity works with a single subject; clinical sit-to-stand counts keep per-file
+   errors and give correct test times; WBV prediction works for older projects.
+3. Device IDs (Movisens serial number, IDs as text), trunk and calf WAV files and reference positions, and
+   several robustness fixes in batch processing.
+
+Actipass Version 2026.11.2 (2026-11-20)
+#############################################
+
+Changes and new features:
+1. Diary times are matched to the data on whole seconds. A diary time that is not on a whole second, or that
+   falls on no processed second, is warned about (Diary_Warnings "Yes").
 
 Bugfixes:
 1. Resampling: in about half of the recordings the resampled data had one sample too few, so the samples drifted
    late by up to one sample by the end of the data. The activity of about 0.2-0.5% of the seconds can differ.
-2. SENS bin/hex files: the time-zone offset is now the offset at the start of the recording, not at the time of
-   processing (recordings made in summer time and processed in winter time, or the reverse, were shifted one hour).
-3. "raw+posture" intensity algorithm: files whose raw data ended a few samples past a whole second got no PAEE;
-   the peak_frequencies_* features were always 1 (not used by the PAEE models).
-4. Diary: an invalid diary no longer gives an error when the reference position is taken from the diary; a first
-   diary event before the data start is moved to the nearest whole second of the data start.
-5. Tools: sit-to-stand angular velocity works with a single subject; clinical sit-to-stand counts keep per-file
-   errors and give correct test start/end times; WBV prediction works for older projects and has fewer edge-case
-   errors.
-6. Device IDs (Movisens serial number, IDs as text), trunk/calf WAV conversion and reference positions, and several
-   robustness fixes in batch processing.
-7. Actipass CLI 2026.11.3: the same resampling, diary and SENS fixes, plus the missing dependency brewermap.m;
-   ReadMe_CLI.txt and Usage_CLI.txt now match the program (output file names, modes, return codes).
+2. SENS bin/hex files: the time-zone offset is the offset at the start of the recording, not at the time of
+   processing (recordings across a summer/winter time change were shifted by one hour).
+3. Diary: an invalid diary no longer gives an error when the reference position is taken from the diary; a first
+   diary event before the data start is moved to the data start.
+4. Actipass CLI: the same fixes.
+
+Actipass Version 2026.11.1 (2026-11-01)
+#############################################
+
+Changes and new features:
+1. Statistics can save a time series output at a given epoch length.
+2. Whole body vibration prediction.
+3. Bout variables can be selected in the GUI.
 
 
 Actipass Version 2025.12.1 (2025-12-17)
 #############################################
 
 Changes and new features:
-1. Added the ability to generate bouts on Walk_Slow and Walk_Fast variables
-2. Changes to stats generation module related to upcoming new machine learning raw+posture intensity algorithm 
-3. Changes to SENS bin and hex file parser to accommodate new device IDs
-4. Released Actipass CLI 2025.12.1 ith full source code under GPLV3
+1. Bouts can be generated for the variables Walk_Slow and Walk_Fast.
+2. Statistics: changes in preparation for the new raw+posture intensity algorithm (machine learning based).
+3. SENS bin and hex files: new device IDs are recognised.
+4. The Actipass CLI 2025.12.1 is released with its full source code under the GPL-3.0.
 
 Bugfixes:
-1. Changes to Axivity WAV file parser to match the CWA_Readfile syntax (data is exported with fieldname "AXES" instead of "ACC")
-
+1. Axivity WAV files are read with the same output as CWA files (the data field is "AXES" instead of "ACC").
 
 Actipass Version 2025.06.1 (2025-06-12)
 #############################################
 
-New Features:
-1. Kneeling detection support with optional calf accelerometer and new activity "Kneeling".
-2. Added support for generating hourly tables directly (without using diary defined intervals) 
-
+New features:
+1. Kneeling detection with an optional calf accelerometer, and a new activity "Kneeling".
+2. Hourly tables can be generated directly (without diary-defined intervals).
 
 Fixes and changes:
-1. Actipass now uses json file format in config files for better readability
-2. Code for Time synchronization of multiple accelerometers is refactored to be more in-line with Actipass workflow 
-
+1. The configuration files use the JSON format (easier to read).
+2. The time synchronisation of several accelerometers (thigh, trunk, calf) follows the Actipass workflow more closely.
 
 Actipass Version 2025.04.1 (2025-04-01)
 #############################################
 
-New Features:
-1. Actipass has now switched to Matlab 2024b. Compiled version now comes with it's own installer. Manual runtime installation is no longer needed.
-2. The quality checking UI now displays QC visualizations. Double clicking on QC table rows opens-up the relevant QC visualization.
+New features:
+1. Actipass is built with MATLAB R2024b. The compiled version has its own installer; the MATLAB Runtime no longer
+   has to be installed by hand.
+2. The quality check window shows the QC figures: double-click a row of the QC table to open its figure.
 
 Fixes:
-1. Device-ID from ActivPAL files with with more than 6 digits are now correctly detected
-
+1. ActivPAL device IDs with more than 6 digits are detected correctly.
 
 Actipass Version 2025.03.1 (2025-03-12)
 #############################################
 
-Changes and fixes:
-1. Added function to calculated clinical sit-to.stand counts
+Changes:
+1. New tool: clinical sit-to-stand counts.
 
-#############################################
 Actipass Version 2024.06.4 (2025-02-17)
 #############################################
 
-Changes and fixes:
-1. Added ability to merge sleep-data for each auto detected times-of-bed periods
+Changes:
+1. New tool: merge sleep data for each automatically detected time-in-bed period.
 
-#############################################
 Actipass Version 2024.06.3 (2024-12-11)
 #############################################
 
-Changes and fixes:
-1. Fixed a crash in visualizations when Sleep InOut-Bed option is enabled
+Fixes:
+1. The visualisation no longer stops with an error when the sleep algorithm "InOut-Bed" is chosen.
 
-#############################################
 Actipass Version 2024.06.2 (2024-12-04)
 #############################################
 
-Changes and fixes:
-1. Added "NWCORRECTION" option called "extra" which disables non-wear detected during night/bed periods
+Changes:
+1. New non-wear correction option "extra" (setting NWCORRECTION): it ignores non-wear detected during night or bed
+   periods.
 
-#############################################
 Actipass Version 2024.06.1 (2024-06-04)
 #############################################
 
-Changes and fixes:
-1. Changes generic CSV file format specify the device-type. 
-2. Minor bug fixes
+Changes:
+1. Generic CSV files: the file format now gives the device type.
+2. Minor bug fixes.
 
-
-#############################################
 Actipass Version 2024.05.4 (2024-05-29)
 #############################################
 
-Changes and fixes:
-1. Inclusion of Movisens support both CLI and GUI (only via accelerometer file-lists GUI). 
-2. Minor bug fixes
+Changes:
+1. Movisens files are supported in the CLI and the GUI (in the GUI only through accelerometer file lists).
+2. Minor bug fixes.
 
-
-#############################################
 Actipass Version 2024.05.1 (2024-05-07)
 #############################################
 
 Changes:
-1. Changes needed to various functions to support CLI version
-2. Cosmetic changes to functions
-3. Releasing first CLI version actipass_cli version 2024.05.02
+1. First release of the Actipass CLI (actipass_cli version 2024.05.02), with the changes it needed in shared
+   functions.
+2. Small changes to the code (no change in results).
 
-
-#############################################
 Actipass Version 2024.05 (2024-04-26)
 #############################################
 
 Changes:
-1. Experimental generic-CSV file support
+1. Generic CSV files are supported (experimental).
 
-
-#############################################
 Actipass Version 1.67.1 (2024-04-11)
 #############################################
 
 Changes:
-1. Experimental Sit-to-stand angular velocity algorithm integration
+1. New tool: sit-to-stand angular velocity (experimental).
 
-
-#############################################
 Actipass Version 1.66.8 (2024-04-10)
 #############################################
 
-Minor_changes:
-1. Produce cleaner tables by saving all unavailable data as empty cells (instead of NaNs)
-Bugfix:
-1. Fixed a data-type mismatch error which caused Actipass to crash with trunk data
+Changes:
+1. Tables are easier to read: values that are not available are saved as empty cells (instead of NaN).
 
-#############################################
+Fixes:
+1. Actipass no longer stops with a data-type error when processing trunk data.
+
 Actipass Version 1.66.3 (2024-03-25)
 #############################################
 
-minor-fix:
-1. If interpolation errors occurs while loading trunk data, continue to next matching trunk acc file
+Fixes:
+1. When trunk data cannot be interpolated while loading, Actipass continues with the next matching trunk
+   accelerometer file.
 
-
-#############################################
 Actipass Version 1.66.1 (2024-03-24)
 #############################################
 
-minor-fix:
-1. Some trunk related quality-check columns were not properly updated in master-QC-table because those were not initialised properly
+Fixes:
+1. Some trunk quality-check columns were not filled in the master QC table (they were not initialised).
 
-
-#############################################
 Actipass Version 1.66.0 (2024-03-24)
 #############################################
-Bugfix:
-1. Experimental release with full trunk accelerometer support
-   with major bugfix in trunk processing. Previously thigh acc data was used as trunk acc data
 
 Changes:
-1. Better quality checks related to trunk data
+1. Trunk accelerometer support (experimental), with better quality checks of the trunk data.
+2. Accelerometer file lists can also give the trunk accelerometer files.
 
-2. Ability to use accelerometer file list with trunk accelerometer
+Fixes:
+1. Major fix in trunk processing: the thigh accelerometer data were used as trunk data.
 
-
-
-#############################################
 Actipass Version 1.65 (2024-03-08)
 #############################################
-1. Experimental release with full trunk accelerometer support
-2. Ability to use steps per minute in slow/fast walk detection and intensity calculations
 
+Changes:
+1. Full trunk accelerometer support (experimental).
+2. Steps per minute (cadence) can be used in the slow/fast walking detection and the intensity calculation.
 
-
-#############################################
 Actipass Version 1.64 (2024-02-29)
 #############################################
-1. Experimental release with trunk accelerometer support (only for lying down detection at the moment)
 
-#############################################
+Changes:
+1. Trunk accelerometer support (experimental; only for lying detection so far).
+
 Actipass Version 1.62 (2023-11-30)
 #############################################
 
-*************What's New*********************
-1. Bugfix: ActivPAL g-format compressed data was detected as integer format
+Fixes:
+1. Compressed ActivPAL data in g-format were read as integer format.
 
-
-#############################################
 Actipass Version 1.61.0 (2023-10-24)
 #############################################
 
-*************What's New*********************
-1. New logos
-2. SENS Motion binary file support (no longer experimental)
+Changes:
+1. New logos.
+2. SENS Motion binary files are supported (no longer experimental).
 
-
-#############################################
 Actipass Version 1.60.0 (2023-09-15)
 #############################################
 
-*************What's New*********************
-1. Experimental SENS motion bin file support
-2. Ability to read ActivPAL CSV files in both g-format an integer format
+Changes:
+1. SENS Motion binary files are supported (experimental).
+2. ActivPAL CSV files are read in both g-format and integer format.
 
-
-#############################################
 Actipass Version 1.59.1 (2023-09-03)
 #############################################
 
-*********** Bugfixes  ***************
-1. Fixed a major bug in Bedtime/Sleep module. 
-   The secondary bedtimes (or possible extra bedtimes) were treated as primary bedtimes because of a typecasting issue.
-   This bug has been present since version 1.50 undetected. 
-2. Fixed a bug in stats-generation when a mesurement ends exactly at midnight and auto-trimming is disabled
+Fixes:
+1. Major fix in the bedtime and sleep detection: secondary (possible extra) bedtimes were treated as primary
+   bedtimes because of a data-type error. This error was present since version 1.50.
+2. Statistics no longer fail when a measurement ends exactly at midnight and automatic trimming is off.
 
-
-#############################################
 Actipass Version 1.58 (2023-06-21)
 #############################################
 
-***********  What's_New  *****************************
-1. GUI cosmetic changes
+Changes:
+1. Small changes in the GUI.
 
-*********** Bugfixes  ***************
-1. Fix event (interval) based table was not saving under (Daily+Events) option
+Fixes:
+1. The event (interval) table was not saved with the table format "Daily+Events".
 
-
-#############################################
 Actipass Version 1.57 (2023-05-21)
 #############################################
 
-***********  What's_New  *****************************
-1. GUI cosmetic changes
+Changes:
+1. Small changes in the GUI.
 
-#############################################
 Actipass Version 1.56 (2023-04-06)
 #############################################
 
-***********  What's_New  *****************************
+Changes:
+1. Faster processing.
+2. New variable "Upright".
 
-1. Performance improvements
-2. New variable "Upright"
+Fixes:
+1. Statistics no longer stop with an error when stat domains are given.
 
-********** Bug-Fixes *********************************
-1. Bug-fix in crash of stats generation when "Stats Domains" are specified.
-
-
-#############################################
 Actipass Version 1.55 (2023-03-25)
 #############################################
 
-***********  What's_New  *****************************
+Changes:
+1. The default orientations of Axivity accelerometers are now the ProPASS defaults (before, the Acti4 defaults).
+2. Batch processing asks for confirmation before it starts.
+3. Clearer messages about orientation warnings.
 
-1. Axivity accelerometer default orientations are now ProPASS defaults (change from Acti4 defaults)
-2. Confirm before batch process
-3. Better info messages regarding orientation warnings.
+Fixes:
+1. Statistics: the intensity class INT1 did not include the LieStill time.
 
-********** Bug-Fixes *********************************
-1. Bug-fix in stats generation related to INT1 not containing LieStill time.
-
-
-
-
-
-#############################################
 Actipass Version 1.54 (2023-03-23)
 #############################################
 
-***********  What's_New  *****************************
+Changes:
+1. New tool: quality check of an Actipass diary.
+2. Minor bug fixes.
 
-1. Added a feature to quality check an Actipass formatted diary
-2. Minor bug-fixes
-
-
-
-#############################################
 Actipass Version 1.53 (2023-03-18)
 #############################################
 
-***********  What's_New  *****************************
+Changes:
+1. The ProPASS daily validity criteria can be chosen in the GUI (besides a valid duration of more than 20 h).
+2. The daily valid duration setting moved from the main GUI to the settings window.
+3. Faster statistics.
 
-1. Added support to select ProPASS daily-QC criteria to GUI (in addition to ValiDuration>20hrs)
-2. Removed daily ValidDuration settting from main GUI (it still exists under Setings GUI)
-3. Stats generation speedups
-
-
-
-#############################################
 Actipass Version 1.52 (2023-03-16)
 #############################################
 
-***********  What's_New  *****************************
+Changes:
+1. The behaviour "SleepOutBed" is renamed "LieStill".
+2. The variable "Sleep" no longer includes the LieStill time.
 
-1. Renamed the behaviour "SleepOutBed" to "LieStill"
-2. The variable "Sleep" no longer includes the times of "SleepOutBed" (i.e. LieStill)
-
-
-
-#############################################
 Actipass Version 1.51 (2023-03-15)
 #############################################
 
-***********  What's_New  *****************************
+Changes:
+1. Help icons in the GUI panels open the matching help topics.
+2. Minor fixes in loading the ProPASS default settings.
 
-1. Help icons in the GUI panels direct the user to specific help topics.
-2. Minor bugfixes related loading ProPASS default settings
-
-
-
-#############################################
 Actipass Version 1.50 (2023-03-13)
 #############################################
 
-***********  What's_New  *****************************
+Changes:
+1. The improved bedtime algorithm "auto2" is the new default.
+2. Major changes in the output tables and the statistics, to apply daily inclusion criteria:
+   a) a long-format daily table with all measurement days is saved by default (table format "Daily");
+   b) the ProPASS wide-format table includes more quality-check and outlier information.
+3. Small changes in the GUI and better error messages.
 
-1. New improved "auto2" bedtime algorithm is the now default bedtime algorithm
-2. Major changes to Actipass output table and stats-generation in order to do a daily inclusion criteria.
-	a) Long format daily table including all measurement days is now saved bey default (for daily table format)
-	b) ProPASS wide-format table now also includes more qc and outlier information
-3. Other cosmetic changes changes to UI
-4. Minor refactoring, 
-5. Better error messages
-
-
-#############################################
 Actipass Version 1.49 (2023-03-05)
 #############################################
 
-***********  What's_New  *****************************
+Changes:
+1. The bedtime algorithm "auto2" is fine-tuned and will become the new default: it finds missing bedtimes and
+   removes extra ones better.
+2. Processing saves more quality-check data (in preparation for changes in the statistics).
 
-1. "auto2" bedtime algorithm is fine tuned and will be the new default. This helps to detect missing bedtimes and remove extra bedtimes.
-2. Changes to first-stage process to save more quality-check data to accomodate future major changes to Actipass stat gen module)
-
-
-#############################################
 Actipass Version 1.48 (2022-10-26)
 #############################################
 
-***********  What's_New  *****************************
+Changes:
+1. New experimental bedtime algorithm "auto2" (advanced settings). The previous bedtime algorithm "auto" is
+   renamed "auto1".
 
-1. New experimental bedtime algorithm "auto2". available under advanced settings. The old bedtime algorithm "auto" is now renamed to "auto1".
-
-
-
-#############################################
 Actipass Version 1.47 (2022-10-18)
 #############################################
 
-***********  What's_New  *****************************
+Changes:
+1. New outlier criterion "NoSleepInterval" (off by default in ProPASS mode).
 
-1. New outlier criteria "NoSleepInterval" (disabled by default in ProPASS mode)
-
-
-***********  BugFixes   ******************************
-1. Stat Generation: Some bout related advanced options were not properly communicated from GUI to bout-generation code
-2. Stat Generation: Variables ending with "_Bouts_TL" was not calculated properly.
-3. Visualization: Fixed an error where underscores in event names were interpreted as Latex. Fixed now
+Fixes:
+1. Statistics: some bout options were not passed from the GUI to the bout generation.
+2. Statistics: variables ending in "_Bouts_TL" were not calculated correctly.
+3. Visualisation: underscores in event names were read as LaTeX.

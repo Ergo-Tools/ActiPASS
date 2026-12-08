@@ -17,11 +17,8 @@ connects back with a token). Licensed under GPL-3.0-or-later, like the rest of `
 | `cmd_debug_demoJob.m` | `debug.demoJob`: a fake batch to test progress, logging and cancel |
 | `paths.example.json` | Template of `paths.local.json` (folders of the Actipass MATLAB code) |
 
-Not published: the handlers that run the Actipass workflow and manage projects, settings and licences
-(`cmd_batch_run`, `cmd_stats_run`, `cmd_settings`, `cmd_project_*`, `cmd_qc`, `cmd_tools`, `cmd_files_scan`,
-`cmd_licence` and their helpers `engineProject`, `engineAppSettings`, `engineApplyLicence`, `engineLicence`,
-`engineHostInfo`, `engineAccFiles`, `engineSetupPaths`, `engineActipassVersion`, `enginePropassKeep`).
-They are part of the compiled Actipass engine, which is distributed under the
+The handlers that run the Actipass workflow and manage projects, settings and licences are not in this
+folder. They are part of the compiled Actipass engine, which is distributed under the
 [Actipass End-User License Agreement](https://github.com/Ergo-Tools/ActiPASS/wiki/License-agreement#license-and-usage-agreement).
 Their methods and parameters are documented in the [protocol](../protocol/README.md), so another engine can
 implement them.

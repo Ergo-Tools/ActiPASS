@@ -33,8 +33,8 @@ Please report any publications which implement Actipass [here](https://doit.medf
 
 ### Actipass desktop app (new)
 
-From version 2026.11.3, Actipass also comes as a desktop app with a new user interface, released together
-with the classic app and with the same version number. Its source code is in [`desktop/`](desktop/) under
+Actipass also comes as a desktop app with a new user interface, released together with the classic app
+and with the same version number. Its source code is in [`desktop/`](desktop/) under
 GPL-3.0-or-later; see the [desktop app user manual](https://github.com/Ergo-Tools/ActiPASS/wiki/Desktop-App-User-Manual).
 The processing engine it uses is distributed in compiled form under the End-User License Agreement.
 

@@ -1,19 +1,34 @@
 # Actipass engine protocol
 
-How the Actipass desktop app (and any other client) talks to the Actipass engine.
+How the Actipass desktop app, or any other client, talks to the Actipass engine. This file has
+everything you need to write your own client: to run Actipass from a script, or to replace the
+desktop app.
 
-The engine is a separate program: the MATLAB code in [`../engine-matlab`](../engine-matlab), run in
-MATLAB or compiled with MATLAB Compiler to `actipass_engine.exe`. The app never links to it; all
-communication goes through the protocol described here. Everything in this file is taken from the
-code: [`actipass_engine.m`](../engine-matlab/actipass_engine.m),
+The engine is a separate program, `actipass_engine.exe` (the MATLAB code of
+[`../engine-matlab`](../engine-matlab), compiled with MATLAB Compiler). The app never links to it; all
+communication goes through the protocol described here. The protocol layer of the engine is in
+[`actipass_engine.m`](../engine-matlab/actipass_engine.m),
 [`actipass_engine_main.m`](../engine-matlab/actipass_engine_main.m),
-[`EngineConn.m`](../engine-matlab/EngineConn.m), [`IpcProgress.m`](../engine-matlab/IpcProgress.m),
-[`engineHandlers.m`](../engine-matlab/engineHandlers.m), the `cmd_*.m` handlers (the public repository has
-only the generic protocol layer of the engine: see [`../engine-matlab/README.md`](../engine-matlab/README.md)),
-[`settings.schema.json`](../engine-matlab/settings.schema.json), the app side in
-[`../app/src-tauri/src/engine.rs`](../app/src-tauri/src/engine.rs) and the minimal Node client
-[`../tools/engine-client.mjs`](../tools/engine-client.mjs). If the code and this file disagree, the
-code is right; please fix this file.
+[`EngineConn.m`](../engine-matlab/EngineConn.m), [`IpcProgress.m`](../engine-matlab/IpcProgress.m) and
+[`engineHandlers.m`](../engine-matlab/engineHandlers.m); the app side is in
+[`../app/src-tauri/src/engine.rs`](../app/src-tauri/src/engine.rs). If the code and this file disagree,
+the code is right; please report it.
+
+## Writing a client: overview
+
+A client plays the role of the desktop app:
+
+1. Listen on a free port on `127.0.0.1`.
+2. Make a random one-time token.
+3. Start `actipass_engine.exe <port> <token>`.
+4. Accept the engine's connection. Its first message is `engine.hello`; check that its token is yours.
+5. Send `engine.ping` every 10 s, so the engine does not stop after 60 s without messages.
+6. Send requests, one job at a time, and wait for each response. Meanwhile, show the `progress` and
+   `log` notifications.
+7. Send `engine.shutdown` when you are done.
+
+Start the engine once and send many requests: starting it takes time (it loads the MATLAB Runtime).
+A complete example is in [Example client (Node.js)](#example-client-nodejs).
 
 ## Transport
 
@@ -42,10 +57,13 @@ actipass_engine.exe <port> <token> [<host>] [<idleTimeoutSec>]
 | `idleTimeoutSec` | Seconds without a message from the app before the engine stops; default 60. |
 
 With fewer than two arguments the exe prints a usage line and exits with status 2; an invalid port
-or another start error exits with status 1. The installed engine is
-`%ProgramFiles%\Ergo-Tools\Actipass Engine\application\actipass_engine.exe` (MATLAB Runtime R2026b).
+or another start error exits with status 1. The engine writes a few messages of its own (connected,
+stopped, connection lost, start errors) to standard output and standard error; show them, as they
+help with problems. The installed engine is
+`%ProgramFiles%\Ergo-Tools\Actipass Engine\application\actipass_engine.exe`; it runs on the MATLAB
+Runtime R2026b, which the engine setup installs.
 
-In MATLAB (development, from the `engine-matlab` folder):
+From the engine source, the same engine runs in MATLAB (in the `engine-matlab` folder):
 
 ```matlab
 actipass_engine(port, token)
@@ -53,16 +71,12 @@ actipass_engine(port, token, Host="127.0.0.1", IdleTimeout=60, Backtrace="on")
 ```
 
 `Backtrace="off"` hides the code location lines under warnings; a compiled engine always hides them.
-In MATLAB the engine puts ActiPASSV2, Utils and BinaryFileSupport on the path from
-`paths.local.json` (copy of `paths.example.json`) next to `actipass_engine.m`.
+In MATLAB the engine finds the Actipass code through `paths.local.json` (a copy of
+`paths.example.json`) next to `actipass_engine.m`.
 
-The desktop app starts the engine in one of three modes (`engine.rs`):
-
-- `compiled`: `actipass_engine.exe <port> <token>`.
-- `launch`: `matlab -batch "cd('<engineDir>'); actipass_engine(<port>, '<token>')"`.
-- `attach`: the app only listens and shows that command; the developer runs it in their own MATLAB.
-
-The app passes neither host nor idle timeout, so the defaults apply.
+The desktop app starts the compiled engine with `actipass_engine.exe <port> <token>` (its Engine page
+can also start the engine in MATLAB, or wait for one started by hand). It passes neither host nor idle
+timeout, so the defaults apply.
 
 ### Handshake: `engine.hello`
 
@@ -109,7 +123,8 @@ parameters, send lists as JSON arrays; a single path may also be sent as a strin
 
 - **Heartbeat.** The app sends `engine.ping` every 10 s while connected (and waits up to 30 s for the
   answer). The engine stops when it has received **no message** for `IdleTimeout` seconds (default
-  60), so an engine is not left running when the app is gone. Any message resets this timer.
+  60), so an engine is not left running when the app is gone. Any message resets this timer. The
+  engine checks it only while no job runs, so a long job is not stopped by it.
 - **One request at a time.** The engine runs one handler at a time (a "job"). While a job runs, the
   engine reads the socket whenever the job checks for a cancel (the workflow does this often, through
   `IpcProgress.CancelRequested`). Then:
@@ -157,7 +172,7 @@ Identifiers used by the handlers in `data.identifier` with -32000:
 | `ActiPASS:Licence` | A licence request or installation failed. |
 | others | Unexpected errors of the processing code. `batch.run`, `stats.run` and `tools.*` then also write a crash log to `<project>/crashLogs`. |
 
-Errors made by the desktop app itself (never sent by the engine; `engine.rs`): -32002 engine not
+The desktop app uses two more codes of its own, which the engine never sends: -32002 engine not
 connected, -32003 engine disconnected while the request was waiting.
 
 ## Notifications from the engine
@@ -188,8 +203,8 @@ A line for the app's log.
 
 ## Methods
 
-The methods are listed in [`engineHandlers.m`](../engine-matlab/engineHandlers.m); each calls
-`result = handler(params, conn)` in a `cmd_*.m` file. Paths are full paths as strings. "Project" is
+The methods are listed in [`engineHandlers.m`](../engine-matlab/engineHandlers.m). Paths are full
+paths as strings. "Project" is
 an Actipass project folder (see the
 [project folder structure](https://github.com/Ergo-Tools/ActiPASS/wiki/Actipass-project-folder-structure)).
 
@@ -461,13 +476,112 @@ Result: `{files, status: "Demo batch completed"}`. Progress job `debug.demoJob`,
 < {"jsonrpc":"2.0","id":4,"result":{"stopping":true}}
 ```
 
-## Reference client (Node.js)
+## Example client (Node.js)
 
-[`../tools/engine-client.mjs`](../tools/engine-client.mjs) is a minimal client: it listens on a
-random localhost port, starts the engine (`matlab -batch ...`, or the compiled engine given as `exe`
-or in the environment variable `ACTIPASS_ENGINE_EXE`), checks the hello token, pings every 10 s and
-returns `{hello, request(method, params), close()}`. `request` resolves with the result or rejects
-with the JSON-RPC error object. Example use:
+A complete client in one file: it starts the installed engine, processes two files in a project and
+generates the statistics. Save it as `run-actipass.mjs`, change the paths at the top and run it with
+`node run-actipass.mjs`. It needs Node.js 18 or later and no other packages. Python, R or MATLAB
+clients work the same way: all they need is a TCP server socket and JSON.
+
+```js
+// run-actipass.mjs  Run one Actipass batch and the statistics with the Actipass Engine.
+import net from "node:net";
+import { spawn } from "node:child_process";
+import { randomBytes } from "node:crypto";
+
+const ENGINE = "C:/Program Files/Ergo-Tools/Actipass Engine/application/actipass_engine.exe";
+const PROJECT = "D:/Study1/project";                       // must exist
+const FILES = ["D:/Study1/raw/1001.cwa", "D:/Study1/raw/1002.cwa"];
+
+const token = randomBytes(16).toString("hex");
+const server = net.createServer();
+server.listen(0, "127.0.0.1", () => {
+  const { port } = server.address();
+  const engine = spawn(ENGINE, [String(port), token], { stdio: "inherit" });
+  engine.on("exit", (code) => {
+    console.log(`engine exited (${code})`);
+    server.close();
+  });
+});
+
+server.on("connection", (sock) => {
+  let buf = "", nextId = 1, timer;
+  const pending = new Map();
+  const gone = { code: -32003, message: "Engine disconnected" };
+  sock.setEncoding("utf8");
+  sock.on("error", () => {});                              // handled by "close"
+  sock.on("close", () => {
+    for (const p of pending.values()) p.fail(gone);
+    pending.clear();
+  });
+
+  const request = (method, params = {}) => {
+    if (sock.destroyed) return Promise.reject(gone);
+    const id = nextId++;
+    sock.write(JSON.stringify({ jsonrpc: "2.0", id, method, params }) + "\n");
+    return new Promise((ok, fail) => pending.set(id, { ok, fail }));
+  };
+
+  async function main() {
+    timer = setInterval(() => request("engine.ping").catch(() => {}), 10000);
+    try {
+      const scan = await request("files.scan", { files: FILES, projectDir: PROJECT });
+      console.log(`${scan.typeName}: ${scan.rows.map((r) => r.id).join(", ")}`);
+      const batch = await request("batch.run", { projectDir: PROJECT, files: FILES });
+      console.log(batch.statusText);
+      const stats = await request("stats.run", { projectDir: PROJECT });
+      console.log("Tables:\n  " + stats.tables.join("\n  "));
+    } catch (err) {
+      console.error(`Error ${err.code}: ${err.message}`);
+    } finally {
+      clearInterval(timer);
+      await request("engine.shutdown").catch(() => {});
+    }
+  }
+
+  sock.on("data", (chunk) => {
+    buf += chunk;
+    let i;
+    while ((i = buf.indexOf("\n")) >= 0) {
+      const line = buf.slice(0, i).trim();
+      buf = buf.slice(i + 1);
+      if (!line) continue;
+      const msg = JSON.parse(line);
+      if (msg.method === "engine.hello") {
+        if (msg.params.token !== token) return sock.destroy(); // not our engine
+        console.log(`Engine ${msg.params.engineVersion} connected`);
+        main();
+      } else if (msg.method === "progress") {
+        console.log(`${Math.round(msg.params.value * 100)}% ${msg.params.message}`);
+      } else if (msg.method === "log") {
+        console.log(`[${msg.params.level}] ${msg.params.text}`);
+      } else if (pending.has(msg.id)) {
+        const p = pending.get(msg.id);
+        pending.delete(msg.id);
+        msg.error ? p.fail(msg.error) : p.ok(msg.result);
+      }
+    }
+  });
+});
+```
+
+Notes:
+
+- The batch uses the settings of the project. A new project starts with the user's last used
+  settings. To change settings first, send `settings.set` with `projectDir` and `values`, for example
+  `{"IDMODE": "start", "IDLENGTH": 4}`.
+- Questions that the desktop app asks in dialogs are parameters of the request. For example,
+  `batch.run` takes `diaryFile` and `calFile`, and `sensorLocation` for SENS and Movisens files.
+- In evaluation mode (no valid licence), a batch takes at most 10 files and `stats.run` is not
+  available.
+
+### Client module
+
+[`../tools/engine-client.mjs`](../tools/engine-client.mjs) is the same client as a small module: it
+listens on a random localhost port, starts the engine (the compiled engine given as `exe` or in the
+environment variable `ACTIPASS_ENGINE_EXE`; otherwise `matlab -batch ...` with the engine source),
+checks the hello token, pings every 10 s and returns `{hello, request(method, params), close()}`.
+`request` resolves with the result or rejects with the JSON-RPC error object. Example use:
 
 ```js
 import { startEngine } from "./engine-client.mjs";
@@ -497,7 +611,7 @@ settings the app shows. It is the single description of these settings for both 
 - The **app** draws its setting forms from it (Data, Settings and Statistics pages), so a new setting
   needs no app code when an existing type fits.
 
-Defaults are not in the schema: they come from the engine (ActiPASSV2 `LoadSettings`, sent as
+Defaults are not in the schema: they come from the engine (`LoadSettings.m`, sent as
 `defaults`).
 
 Top level: `version` (currently 1), `sections`, `fields`.
@@ -517,7 +631,7 @@ Top level: `version` (currently 1), `sections`, `fields`.
 
 | Key | Meaning |
 |---|---|
-| `key` | Setting name, as in ActiPASSV2 `LoadSettings.m` (e.g. `IDMODE`, `TRUNKPOS`). |
+| `key` | Setting name, as in `LoadSettings.m` (e.g. `IDMODE`, `TRUNKPOS`). |
 | `section` | Section id. |
 | `label`, `help` | Label and tooltip text. |
 | `type` | `bool`, `number`, `text`, `choice` (one of `choices`) or `multi` (one or more of `choices`, a JSON array of strings). |

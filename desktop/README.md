@@ -26,22 +26,20 @@ its source is not in this repository.
 | `app/src/` | front end: window layout (`routes/+page.svelte`), one file per page (`lib/stages/`), shared components (`lib/components/`), state and logic (`lib/*.ts`), styles (`app.css`) |
 | `app/src-tauri/` | Rust shell: starting and connecting to the engine, QC figures, mail; Tauri configuration and installer hooks |
 | `protocol/` | the JSON-RPC protocol between the app and the engine |
-| `tools/` | release build script and small engine test clients |
+| `engine-matlab/` | the protocol layer of the engine (see its [README](engine-matlab/README.md)) |
+| `tools/` | build scripts and a small engine client (Node.js) |
 | `docs/building.md` | how to build and run the app |
 
 ## Building
 
-See [docs/building.md](docs/building.md). In short: Node.js, Rust and the Visual Studio C++ build
-tools; `npm ci` and `npm run dev:app` in `app/`.
+See [docs/building.md](docs/building.md). In short: install Node.js, Rust and the Visual Studio C++
+build tools; then, in `app/`, `npm ci` once, and `npx tauri dev` (development mode) or
+`npx tauri build --no-bundle` (the executable).
 
-Notes for this public copy:
-
-- Only the generic protocol layer of the engine is included ([`engine-matlab/`](engine-matlab/README.md)); the
-  handlers that run the Actipass workflow are part of the compiled engine. To run the app you need an
-  installed Actipass engine (install the Actipass desktop app once, then choose **Installed engine** on
-  the app's Engine page), or your own engine that implements the protocol.
-- `npm run build:release` builds the setup around the compiled engine installer, so it needs that
-  installer; `npx tauri build` builds the app alone.
+The app needs an installed Actipass engine: install the Actipass desktop app once, then choose
+**Installed engine** on the app's Engine page. You can also use your own engine that implements the
+[protocol](protocol/README.md). `npm run dev:app` and `npm run build:release` are for release builds:
+they need the engine source and the engine installer.
 
 ## License
 
