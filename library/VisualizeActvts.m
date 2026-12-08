@@ -76,6 +76,8 @@ try
     SubjectID=Acti4QCTbl.SubjectID(1);
     saveDir=fullfile(Settings.out_folder,indvDirOut,SubjectID);
     PIECHARTS=Settings.PIECHARTS;
+    % weekly figures are saved only with VISUALIZE full/extra: do not draw them otherwise
+    doWk=any(strcmpi(Settings.VISUALIZE,["full","extra"]));
     c_trnk=visInfo.c_trnk; % trunk inclination column number in dataVis matrix
     c_calf=visInfo.c_calf; % calf-angle column number in dataVis matrix
     c_tmp=visInfo.c_tmp; % temperature if exist column number in dataVis matrix
@@ -154,7 +156,7 @@ try
     figTitles=strings(numWeeks,1); % figure names as strings
     
     %% Activity figures (single all days figure and weekly figures)
-    for itrWk=1:numWeeks
+    for itrWk=1:numWeeks*doWk
         % Create a figure title using SubjectID, year and week number
         figTitles(itrWk)=SubjectID+" - "+year(startDay)+" - Week "+(week(startDay)+itrWk-1);
         % create a figure with given width and height (figW,figH)
@@ -268,9 +270,11 @@ try
         axsQC(itr).FontSize=7;
         % assgn the unique colormap to the axis
         colormap(axsQC(itr),actvtColMap(uniqAkts,:));
-        % hold is on for fill
+        % hold is on for the activity patches
         hold(axsQC(itr),'on');
-        fill(axsQC(itr),ptchX,ptchY,ptchC,'EdgeColor','none');
+        % one patch object for all bouts of the day (fill with matrices makes one object per bout,
+        % which is slow to draw and export)
+        patch(axsQC(itr),ptchX,ptchY,ptchC','EdgeColor','none');
         %correctly place the colorbar ticks and labels
         segOffst=(length(uniqAkts)-1)/length(uniqAkts)/2;
         colbar_tks=linspace(1+segOffst,length(uniqAkts)-segOffst,length(uniqAkts));
@@ -331,35 +335,37 @@ try
         % Weekly Plot - plot activities in colors in weekly figures
         %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-        % replotting instead of copying axes because it's faster
-        % assgn the unique colormap to the axis
-        colormap(axsWkly(wkNum,wkDay),actvtColMap(uniqAkts,:));
-        hold(axsWkly(wkNum,wkDay),'on'); % hold is on for fill
-        fill(axsWkly(wkNum,wkDay),ptchX,ptchY,ptchC,'EdgeColor','none');
-        segOffst=(length(uniqAkts)-1)/length(uniqAkts)/2;
-        colbar_tks=linspace(1+segOffst,length(uniqAkts)-segOffst,length(uniqAkts));
-        %plot the colorbar legend for activities
-        colorbar(axsWkly(wkNum,wkDay),'Ticks',colbar_tks,'TickLabels',colrBarLbls,'FontSize',colbarFontSz);
-        
-        % plot the ENMO values withing activity patches
-        pAcc_wkly(itr)=plot(axsWkly(wkNum,wkDay),dayDT,dataVis(dayStartIndx:dayEndIndx,3),'Color','k','LineWidth',1);
-        % Set limits, labels an ticks for weekly plots
-        axsWkly(wkNum,wkDay).XLim=[visDays(itr),visDays(itr)+1];
-        axsWkly(wkNum,wkDay).XTick=linspace(visDays(itr),visDays(itr)+1,13);
-        axsWkly(wkNum,wkDay).XAxis.MinorTickValues = linspace(visDays(itr)+hours(1),visDays(itr)+1-hours(1),12);
-        %axsWkly(wkNum,wkDay).XAxis.TickLabels =datestr(axsQC(itr).XTick,'HH');
-        %axsWkly(wkNum,wkDay).XLabel.String = datestr(visDays(itr),29);
-        axsWkly(wkNum,wkDay).TickLength = [0 0];
-        axsWkly(wkNum,wkDay).XGrid = 'on';
-        axsWkly(wkNum,wkDay).XMinorGrid = 'on';
-        axsWkly(wkNum,wkDay).Layer = 'top';
-        axsWkly(wkNum,wkDay).YTick=[0,(visPtchHght)/2,(visPtchHght+0.1)];
-        axsWkly(wkNum,wkDay).YTickLabelRotation=90;
-        %ylabel(axsWkly(wkNum,wkDay),dayNames(wkDay));
-        axsWkly(wkNum,wkDay).YTickLabel=[" ",dayNames(wkDay)];
-        % add the steps count and avg speed to the plot
-        text(axsWkly(wkNum,wkDay),visDays(itr)+1.02,visDStatY,stpsTxt,'FontSize',colbarFontSz);
-        
+        if doWk
+            % replotting instead of copying axes because it's faster
+            % assgn the unique colormap to the axis
+            colormap(axsWkly(wkNum,wkDay),actvtColMap(uniqAkts,:));
+            hold(axsWkly(wkNum,wkDay),'on'); % hold is on for the activity patches
+            patch(axsWkly(wkNum,wkDay),ptchX,ptchY,ptchC','EdgeColor','none'); % one patch object per day
+            segOffst=(length(uniqAkts)-1)/length(uniqAkts)/2;
+            colbar_tks=linspace(1+segOffst,length(uniqAkts)-segOffst,length(uniqAkts));
+            %plot the colorbar legend for activities
+            colorbar(axsWkly(wkNum,wkDay),'Ticks',colbar_tks,'TickLabels',colrBarLbls,'FontSize',colbarFontSz);
+
+            % plot the ENMO values withing activity patches
+            pAcc_wkly(itr)=plot(axsWkly(wkNum,wkDay),dayDT,dataVis(dayStartIndx:dayEndIndx,3),'Color','k','LineWidth',1);
+            % Set limits, labels an ticks for weekly plots
+            axsWkly(wkNum,wkDay).XLim=[visDays(itr),visDays(itr)+1];
+            axsWkly(wkNum,wkDay).XTick=linspace(visDays(itr),visDays(itr)+1,13);
+            axsWkly(wkNum,wkDay).XAxis.MinorTickValues = linspace(visDays(itr)+hours(1),visDays(itr)+1-hours(1),12);
+            %axsWkly(wkNum,wkDay).XAxis.TickLabels =datestr(axsQC(itr).XTick,'HH');
+            %axsWkly(wkNum,wkDay).XLabel.String = datestr(visDays(itr),29);
+            axsWkly(wkNum,wkDay).TickLength = [0 0];
+            axsWkly(wkNum,wkDay).XGrid = 'on';
+            axsWkly(wkNum,wkDay).XMinorGrid = 'on';
+            axsWkly(wkNum,wkDay).Layer = 'top';
+            axsWkly(wkNum,wkDay).YTick=[0,(visPtchHght)/2,(visPtchHght+0.1)];
+            axsWkly(wkNum,wkDay).YTickLabelRotation=90;
+            %ylabel(axsWkly(wkNum,wkDay),dayNames(wkDay));
+            axsWkly(wkNum,wkDay).YTickLabel=[" ",dayNames(wkDay)];
+            % add the steps count and avg speed to the plot
+            text(axsWkly(wkNum,wkDay),visDays(itr)+1.02,visDStatY,stpsTxt,'FontSize',colbarFontSz);
+        end
+
         %find bedtime and sleep-int values corresponding to current day
         valsBDSlp=dataVis(dayStartIndx:(dayEndIndx-1),4);
         diffBDSlp=find(diff([-1;valsBDSlp;-1])~=0);
@@ -384,7 +390,9 @@ try
             if valsBDSlp(diffBDSlp(itrBDSlp))~=0
                 %plot a line representing bedtime and sleep in QC and weekly graphs
                 l_all{itr}=[l_all{itr},line(axsQC(itr),lineXBDSLp,lineYBDSlp,'Color',lineCBDSlp,'LineWidth',visLineWdth)];
-                l_wkly{itr}=[l_wkly{itr},line(axsWkly(wkNum,wkDay),lineXBDSLp,lineYBDSlp,'Color',lineCBDSlp,'LineWidth',visLineWdth)];
+                if doWk
+                    l_wkly{itr}=[l_wkly{itr},line(axsWkly(wkNum,wkDay),lineXBDSLp,lineYBDSlp,'Color',lineCBDSlp,'LineWidth',visLineWdth)];
+                end
                 % aggregate event names to be used in creating a legend
                 l_labels{itr}=[l_labels{itr},lblBDSlp];
             end
@@ -404,7 +412,7 @@ try
             end
         end
         
-        if Settings.EVALV
+        if Settings.EVALV && doWk
             % add an evaluation version warning text to each plot
             text(axsWkly(wkNum,wkDay),visDays(itr)+0.4,visEvalWY,evalWTxt,'FontSize',colbarFontSz,'Color','red');
         end
@@ -453,7 +461,9 @@ try
             %    visLineWdth=4.5;
             %end
             % plot event visualization lines and keep handles for creating legends
-            l_wkly{dayNum}=[l_wkly{dayNum},line(axsWkly(wkNum,wkDay),lineX,lineY,'Color',lineC,'LineWidth',visLineWdth)];
+            if doWk
+                l_wkly{dayNum}=[l_wkly{dayNum},line(axsWkly(wkNum,wkDay),lineX,lineY,'Color',lineC,'LineWidth',visLineWdth)];
+            end
             l_all{dayNum}=[l_all{dayNum},line(axsQC(dayNum),lineX,lineY,'Color',lineC,'LineWidth',visLineWdth)];
             
             % aggregate event names to be used in creating a legend
@@ -461,7 +471,6 @@ try
             
             
             %find the length of the even segment in correct units
-            widthDsUnit = diff(ruler2num(lineX,axsWkly(wkNum,wkDay).XAxis));
             widthQCsUnit = diff(ruler2num(lineX,axsQC(dayNum).XAxis));
             
             % add Comments and ref. position text to Event line segments
@@ -475,7 +484,8 @@ try
                 txtQCs.String=extractBetween(txtQCs.String,1,max(floor(strlength(txtQCs.String)*widthQCsUnit/widthQCsTxt*0.93)-2,0));
             end
             
-            if Settings.PRINTCOMMNTS
+            if Settings.PRINTCOMMNTS && doWk
+                widthDsUnit = diff(ruler2num(lineX,axsWkly(wkNum,wkDay).XAxis));
                 txtWkly=text(axsWkly(wkNum,wkDay),lineX(1),visPtchHght+0.15,eventsVis(itrEvnt).Comment,'FontSize',6,'Margin',0.1);
                 widthWklTxt=txtWkly.Extent(3);
                 if widthWklTxt > widthDsUnit
@@ -498,12 +508,14 @@ try
         [uniqL,iUniqL]=unique(l_labels{itr});
         
         %only select handles of unique event visualization lines
-        l_wkly{itr}=l_wkly{itr}(iUniqL);
         l_all{itr}=l_all{itr}(iUniqL);
         %apply the legends
-        
+
         % create the legend labels for weekly plot
-        legend(axsWkly(wkNum,wkDay),[pAcc_wkly(itr),l_wkly{itr}],["Acc.",uniqL],'Location','westoutside','Interpreter', 'none');
+        if doWk
+            l_wkly{itr}=l_wkly{itr}(iUniqL);
+            legend(axsWkly(wkNum,wkDay),[pAcc_wkly(itr),l_wkly{itr}],["Acc.",uniqL],'Location','westoutside','Interpreter', 'none');
+        end
         % create the legend labels for QC plot
         h_mgd=pAcc_QC(itr);
         txt_mgd="Acc.";
@@ -525,8 +537,8 @@ try
     % Save weekly figures (QC Figures will be saved last (after histograms
     % and pie charts)
     % Iterate through weekly plots one more time before before saving insert legends to empty
-    % plots and then save
-    for itrWk=1:numWeeks
+    % plots and then save (weekly figures exist only with VISUALIZE full/extra)
+    for itrWk=1:numWeeks*doWk
         %iterate through the days
         for itrDay=1:7
             %find the dayNum
@@ -541,9 +553,7 @@ try
         end
         % save weekly figure
         % set(figWks(itrWk), 'Color', 'w');
-        if  any(strcmpi(Settings.VISUALIZE,["full","extra"]))
-            exportgraphics(figWks(itrWk),fullfile(saveDir,figTitles(itrWk)+".png"));
-        end
+        exportgraphics(figWks(itrWk),fullfile(saveDir,figTitles(itrWk)+".png"));
         % export_fig(figWks(itrWk),fullfile(saveDir,figTitles(itrWk)),'-png','-r150','-p0.01');
         %print(figWks(itrWk),fullfile(save_dir,figNames(itrWk)),'-dpng');
         close(figWks(itrWk));

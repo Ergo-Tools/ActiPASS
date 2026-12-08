@@ -6,6 +6,9 @@ Changes:
    still built with R2024b.
 2. Faster and stricter licence check of the distributed binaries (app, engine and CLI); existing licences stay
    valid.
+3. Faster visualisation (library/VisualizeActvts.m): the activity bouts of a day are drawn as one patch object
+   instead of one object per bout, and the weekly figures are built only when they are saved (VISUALIZE
+   full/extra). Same figures, about half the visualisation time.
 
 Actipass Version 2026.12.7 (2026-12-08)
 #############################################

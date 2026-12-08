@@ -9,6 +9,8 @@ Changes:
    download, also on computers that have the R2024b Runtime of the classic app; each app uses its own). The
    R2026b Runtime has no Java, so the engine starts and stops faster.
 2. Faster and stricter licence check (the same licence files).
+3. Faster visualisation (one patch object per day for the activity bouts; weekly figures only when they are
+   saved): same figures, about half the time.
 
 ## 2026.12.7-beta (2026-12-08)
 
