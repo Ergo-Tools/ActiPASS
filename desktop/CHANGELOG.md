@@ -6,11 +6,10 @@ Released together with the classic Actipass app 2026.12.8.
 
 Changes:
 1. The engine is built with **MATLAB R2026b**: the engine setup installs the MATLAB Runtime R2026b (a new
-   download, also on computers that have the R2024b Runtime of the classic app; each app uses its own). The
-   R2026b Runtime has no Java, so the engine starts and stops faster.
-2. Faster and stricter licence check (the same licence files).
-3. Faster visualisation (one patch object per day for the activity bouts; weekly figures only when they are
-   saved): same figures, about half the time.
+   download, also where the classic app's R2024b Runtime is installed; each app uses its own). This Runtime has
+   no Java, so the engine starts and stops a little faster.
+2. The licence check no longer needs Java; existing licences stay valid.
+3. Faster visualisation: same figures, about half the time.
 
 ## 2026.12.7-beta (2026-12-08)
 
