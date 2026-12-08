@@ -10,6 +10,8 @@ Changes:
    The CLI's QC figures (cli/cli_weekly_plots.m) use the same one-patch-per-day drawing.
 4. The QC figure takes the size of the screen, but at least 1920x1080 px and at most 16:9 wide, so it is not
    too small on small or scaled screens and not stretched on ultra-wide screens (library/VisualizeActvts.m).
+5. QC figure warnings: "_", "^" and braces are shown as written (a "_" made a subscript), and a long list is
+   cut to fit the text box, ending with "... N more warnings: see <ID> - Warnings.txt".
 
 Actipass Version 2026.12.7 (2026-12-08)
 #############################################

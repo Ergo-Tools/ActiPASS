@@ -759,6 +759,7 @@ try
     QCTxts=QCTxts+strrep(QCData,'_','\_');
     QCTxts=QCTxts+newline+newline+"\bf{Warnings:}\rm\color{orange}"+newline; % intialise the textbox string
     % now try to annotate the warning messages into the QC figure
+    warnLines=strings(0,1); % the warning lines (plain text, without the bullet)
     try
         % open the warning.txt file for current subject as as readonly
         % warnFID=fopen(fullfile(saveDir,SubjectID+" - warnings.txt"),'r');
@@ -766,11 +767,9 @@ try
             %curPos=ftell(warnFID);
             frewind(warnFID); % rewind to the start of file
             while ~feof(warnFID)
-                
-                %numLine=numLine+1;
-                tLine=fgets(warnFID); % read the file line by line with newline characters
-                if ~isnumeric(tLine) % if the file is empty fgts return -1
-                    QCTxts = QCTxts+"• "+tLine;
+                tLine=fgetl(warnFID); % read the file line by line (fgetl returns -1 at the end)
+                if ischar(tLine) && strtrim(tLine)~=""
+                    warnLines(end+1,1)=string(tLine); %#ok<AGROW>
                 end
             end
             % fseek(warnFID,curPos,'bof');
@@ -781,9 +780,11 @@ try
     catch MFE
         status=sprintf('%s• %s.\n',status,MFE.message);
     end
-    %append the status messages from current function to the warnTxt
+    %append the status messages from current function to the warning lines
     if ~isempty(status)
-        QCTxts = QCTxts+string(status);
+        statusLines=strip(splitlines(string(status)));
+        statusLines=regexprep(statusLines(statusLines~=""),'^•\s*','');
+        warnLines=[warnLines;statusLines];
     end
     for itrQCF=1:numQCFigs
         % set the correct QCfigure as current
@@ -793,8 +794,9 @@ try
         axTxtBox.Visible='off';
         txtBoxPos=axTxtBox.Position; % place the textbox at the same position as the subplot axes
         
-        %fill the annotation textbox with warnTxt
-        annotation(figsQC(itrQCF),'textbox',txtBoxPos,'String',QCTxts,'FontSize',7);
+        %fill the annotation textbox with the settings, QC info and as many warnings as fit in the box
+        annotation(figsQC(itrQCF),'textbox',txtBoxPos,'String',...
+            QCTxts+fitWarnings(figsQC(itrQCF),txtBoxPos,QCTxts,warnLines,SubjectID),'FontSize',7);
         
         % save QCFigure
         % set(figsQC(itrQCF), 'Color', 'w');
@@ -1009,3 +1011,24 @@ end
     end
 end
 
+% The warnings for the QC text box: TeX-escaped bullet lines, as many as fit below the settings and QC info.
+% A simple estimate for 7 pt text: about 14 px per line (R2026b; R2024b 12.5) and 5.5 px per character (with word wrapping).
+function txt = fitWarnings(fig,boxPos,headTxt,lines,subjID)
+% TeX interpreter: escape \ _ ^ { } in the warnings (a "_" in a file name made a subscript)
+esc=@(s) regexprep(s,'([\\_^{}])','\\$1');
+txt=strjoin("• "+esc(lines),newline);
+if isempty(lines), txt=""; return; end
+figPx=getpixelposition(fig);
+boxW=boxPos(3)*figPx(3)-14; boxH=boxPos(4)*figPx(4)-14; % minus the margins and the frame
+nLines=@(s) max(1,ceil(strlength(s)*5.5/boxW)); % lines of each string after wrapping
+% the head without TeX commands and escapes (it ends with a newline)
+plain=regexprep(regexprep(headTxt,'\\(bf|rm)|\\color\{\w+\}',''),'\\(.)','$1');
+nFree=floor(boxH/14)-sum(nLines(splitlines(plain)))+1;
+nWarn=nLines("• "+lines);
+if sum(nWarn) <= nFree, return; end
+% too many: keep the first warnings and say how many more are in the warnings file
+nKeep=find(cumsum(nWarn) <= nFree-1,1,'last'); % 1 line for the note
+if isempty(nKeep), nKeep=0; end
+moreTxt="• ... "+(numel(lines)-nKeep)+" more warnings: see "+subjID+" - Warnings.txt";
+txt=strjoin(["• "+esc(lines(1:nKeep));esc(moreTxt)],newline);
+end
