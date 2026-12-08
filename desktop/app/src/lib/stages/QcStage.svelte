@@ -309,11 +309,15 @@
           </select>
         </label>
         {#if (sel[iId] ?? "") in qc.pending}<span class="changedtag">changed</span>{/if}
-        <span class="muted">Batch {iBatch >= 0 ? sel[iBatch] : qc.source}{iFile >= 0 ? ` · ${sel[iFile]}` : ""}</span>
         <span class="flags" class:has={flagsOn.length > 0} role="status" aria-label="Flags">
           <span class="flagslabel">Flags</span><HelpLink doc={manual("qc", "flags")} label="Flags" />
           {#if flagsOn.length}{#each flagsOn as f}<span class="flag">{f}</span>{/each}{:else}<span class="noflag">No flags</span>{/if}
         </span>
+      </div>
+      <!-- what the figure is of: the file (prominent) and its batch -->
+      <div class="info">
+        {#if iFile >= 0}<span><span class="infolabel">File</span><span class="mono file">{sel[iFile]}</span></span>{/if}
+        <span><span class="infolabel">Batch</span><span class="muted">{iBatch >= 0 ? sel[iBatch] : qc.source}</span></span>
       </div>
       {#if images.length}
         <div class="figure">
@@ -369,9 +373,18 @@
   tr.sel td { outline: 2px solid var(--accent); outline-offset: -2px; }
   td.bad { color: var(--err); font-weight: 600; }
   td.changed { font-weight: 700; text-decoration: underline dotted; }
-  .subject { margin-top: 0.6rem; }
-  .id { font-size: 1.1rem; }
-  .idsel { font-size: 1rem; font-weight: 600; max-width: 18rem; }
+  /* the subject card a little smaller than the rest of the app (controls are sized in em),
+     so the figure gets more of the window */
+  .subject { margin-top: 0.6rem; font-size: 0.9rem; padding: 0.7rem 0.9rem; }
+  .subject > .row { gap: 0.5rem; }
+  .id { font-size: 1.1em; }
+  .idsel { font-size: 1.05em; font-weight: 600; max-width: 18rem; }
+  /* flags next to QC_Status (the decision they are for); wrap below only when there are many */
+  .subject .flags { margin-left: 0.5rem; }
+  /* file and batch of the figure: own line, labelled */
+  .info { display: flex; flex-wrap: wrap; gap: 0.2rem 1.6rem; align-items: baseline; margin-top: 0.45rem; }
+  .infolabel { font-size: 0.78em; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin-right: 0.45rem; }
+  .file { font-size: 1em; word-break: break-all; }
   /* the flags as a field of their own: a framed box; filled dark orange-brown tags, or a
      green "No flags"; the box only lightly tinted */
   .flags { --flag: #9a4b14; display: inline-flex; flex-wrap: wrap; gap: 0.35rem; align-items: center;
@@ -380,8 +393,8 @@
   .flags.has { border-color: color-mix(in srgb, var(--flag) 55%, var(--border)); background: color-mix(in srgb, var(--flag) 6%, var(--surface-2)); }
   .flagslabel { font-weight: 700; margin-right: 0.15rem; }
   .flags.has .flagslabel { color: var(--flag); }
-  .flag { background: var(--flag); color: #fff; font-weight: 600; border-radius: 4px; padding: 0.05rem 0.45rem; font-size: 0.85rem; }
-  .noflag { background: var(--ok); color: #fff; font-weight: 600; border-radius: 4px; padding: 0.05rem 0.45rem; font-size: 0.85rem; }
+  .flag { background: var(--flag); color: #fff; font-weight: 600; border-radius: 4px; padding: 0.05em 0.45em; font-size: 0.92em; }
+  .noflag { background: var(--ok); color: #fff; font-weight: 600; border-radius: 4px; padding: 0.05em 0.45em; font-size: 0.92em; }
   .changedtag { color: var(--accent); font-weight: 600; font-size: 0.9em; }
   .figure { margin-top: 0.5rem; }
   .img { display: block; width: 100%; padding: 0; border: 1px solid var(--border); background: #fff; cursor: pointer; }

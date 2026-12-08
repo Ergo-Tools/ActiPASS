@@ -20,7 +20,8 @@ Changes:
    copied from another PC) ran the batch without it. It is now shown as an error that blocks Start, and the
    "Last used" button is only offered when the file exists.
 9. Quality check page: the toolbar fits in one row at the default window size, and in the Figure and Table views
-   the figure or table fills the window without scrolling the page.
+   the figure or table fills the window without scrolling the page. The subject's file and batch are shown on
+   a labelled line of their own, the flags next to QC_Status, and the subject controls are a little smaller.
 
 ## 2026.12.7-beta (2026-12-08)
 
