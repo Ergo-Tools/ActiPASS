@@ -18,7 +18,7 @@
   import ToolsStage from "#lib/stages/ToolsStage.svelte";
   import { stages, type StageId } from "#lib/stages.ts";
   import { initEngine, addLog, clearLogs, engine } from "#lib/engine.svelte.ts";
-  import { batch, loadSettings, settingsProjectDir, scanKey, scanFiles, resetBatchInputs, settingsUi } from "#lib/batch.svelte.ts";
+  import { batch, loadSettings, settingsProjectDir, scanKey, scanFiles, resetBatchInputs, settingsUi, updateFileExists } from "#lib/batch.svelte.ts";
   import { resetQc } from "#lib/qc.svelte.ts";
   import { project } from "#lib/project.svelte.ts";
   import LicenceBanner from "#lib/components/LicenceBanner.svelte";
@@ -63,6 +63,13 @@
   $effect(() => {
     const key = scanKey();
     if (batch.info && batch.files.length && !batch.scanning && batch.scanKey !== key) scanFiles(batch.files);
+  });
+  // the chosen and "last used" diary/calibration files must exist (checks.svelte.ts): check
+  // when they change, and again on each page change (a file may have been put back or moved)
+  $effect(() => {
+    const s = batch.info?.settings;
+    void [batch.diaryFile, batch.calFile, s?.diary_file, s?.cal_file, current];
+    updateFileExists();
   });
   // 3. another project, or the project closed: the batch inputs, the last result, the quality
   //    check, settings errors and the log belonged to the previous one (the first project

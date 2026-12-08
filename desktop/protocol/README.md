@@ -389,8 +389,8 @@ Params:
 |---|---|
 | `projectDir` | Project folder (required, must exist). |
 | `files` | Accelerometer files or one Excel file list (required). |
-| `diaryFile` | Actipass diary (`.xlsx`/`.xls`); `""` or missing: no diary. |
-| `calFile` | Device calibration file; `""` or missing: none. With the setting `ADDAUTOCAL` on, a missing file is created with the autocalibration results. |
+| `diaryFile` | Actipass diary (`.xlsx`/`.xls`); `""` or missing: no diary. A given file that does not exist is an error (`ActiPASS:BadParams`). |
+| `calFile` | Device calibration file; `""` or missing: none. With the setting `ADDAUTOCAL` on, a missing file is created with the autocalibration results; with it off, a missing file is an error (`ActiPASS:BadParams`). |
 | `sensorLocation` | For SENS and Movisens files: `Front-thigh`, `Right-thigh-side` or `Left-thigh-side`. |
 | `trunkDir`, `calfDir` | Folders with the trunk / calf files, when that sensor is on and no file list gives them (default: the project's last folder). |
 

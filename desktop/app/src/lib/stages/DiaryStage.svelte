@@ -3,7 +3,7 @@
   import HelpLink from "../components/HelpLink.svelte";
   import { manual } from "../help";
   import { open, save } from "@tauri-apps/plugin-dialog";
-  import { batch } from "../batch.svelte";
+  import { batch, fileMissing, batchFileErrors } from "../batch.svelte";
   import ToolCard from "../components/ToolCard.svelte";
 
   // diary quality check (the GUI's Tools item): any diary, results in a folder of choice
@@ -23,8 +23,12 @@
   // "last used" files come from the project's settings; a project without its own settings
   // yet shows the defaults, i.e. the files of the project used before: say so.
   // LoadSettings puts the home folder there when nothing was used: only real file names count.
-  let lastDiary = $derived(/\.(xlsx|xls)$/i.test(s?.diary_file ?? "") ? s!.diary_file : "");
-  let lastCal = $derived(/\.(csv|xlsx)$/i.test(s?.cal_file ?? "") ? s!.cal_file : "");
+  // A "last used" file that is gone (project from another PC, file moved) gets no button, only a note.
+  let lastDiaryPath = $derived(/\.(xlsx|xls)$/i.test(s?.diary_file ?? "") ? s!.diary_file : "");
+  let lastCalPath = $derived(/\.(csv|xlsx)$/i.test(s?.cal_file ?? "") ? s!.cal_file : "");
+  let lastDiary = $derived(fileMissing(lastDiaryPath) ? "" : lastDiaryPath);
+  let lastCal = $derived(fileMissing(lastCalPath) ? "" : lastCalPath);
+  let fileErrors = $derived(batchFileErrors());
   let lastLabel = $derived(batch.info?.source === "project" ? "Last used in this project" : "Last used in another project");
 
   async function chooseDiary() {
@@ -42,11 +46,17 @@
   async function newCal() {
     const f = await save({ title: "New device calibration file (autocalibration results are added)", defaultPath: s?.cal_file || undefined,
       filters: [{ name: "CSV/Excel files", extensions: ["csv", "xlsx"] }] });
-    if (typeof f === "string") { batch.calFile = f; batch.noCal = false; }
+    if (typeof f === "string") { batch.calFile = f; batch.calNew = f; batch.noCal = false; }
   }
 </script>
 
 <h1>Diary &amp; calibration<HelpLink doc={manual("diary")} /></h1>
+
+{#if fileErrors.length}
+  <div class="card">
+    {#each fileErrors as e}<p class="err">{e}</p>{/each}
+  </div>
+{/if}
 
 <div class="card">
   <h2>Diary<HelpLink doc={manual("diary", "diary")} label="Diary" /></h2>
@@ -59,6 +69,7 @@
   </div>
   <p class="mono choice">{batch.noDiary ? "No diary" : batch.diaryFile || "not chosen"}</p>
   {#if lastDiary && !batch.diaryFile && !batch.noDiary}<p class="muted small">{lastLabel}: <span class="mono">{lastDiary}</span></p>{/if}
+  {#if !lastDiary && lastDiaryPath && !batch.diaryFile && !batch.noDiary}<p class="muted small">{lastLabel} (not found): <span class="mono">{lastDiaryPath}</span></p>{/if}
 </div>
 
 <div class="card">
@@ -76,6 +87,7 @@
   </div>
   <p class="mono choice">{batch.noCal ? "No calibration file" : batch.calFile || "not chosen"}</p>
   {#if lastCal && !batch.calFile && !batch.noCal}<p class="muted small">{lastLabel}: <span class="mono">{lastCal}</span></p>{/if}
+  {#if !lastCal && lastCalPath && !batch.calFile && !batch.noCal}<p class="muted small">{lastLabel} (not found): <span class="mono">{lastCalPath}</span></p>{/if}
 </div>
 
 <ToolCard title="Diary quality check" doc={manual("diary", "diary-quality-check")} method="tools.diaryQC" runLabel="Check diary"

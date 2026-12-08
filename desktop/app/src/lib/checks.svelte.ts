@@ -7,7 +7,7 @@
 
 import { engine } from "./engine.svelte";
 import { project } from "./project.svelte";
-import { batch, secondaryFolder, scanKey } from "./batch.svelte";
+import { batch, secondaryFolder, scanKey, batchFileErrors } from "./batch.svelte";
 import type { StageId } from "./stages";
 
 export interface Check { stage: StageId; level: "error" | "warning"; text: string }
@@ -64,6 +64,8 @@ export function checks(): Check[] {
   // diary and calibration
   if (!batch.diaryFile && !batch.noDiary) add("diary", "error", "Choose a diary or 'No diary'.");
   if (!batch.calFile && !batch.noCal) add("diary", "error", "Choose a calibration file or 'No calibration file'.");
+  // a chosen file that is gone (e.g. "last used" from another PC): never run without it
+  for (const e of batchFileErrors()) add("diary", "error", e);
 
   return c;
 }

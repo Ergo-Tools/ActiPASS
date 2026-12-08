@@ -1,6 +1,7 @@
 // Settings shown in the app and the inputs of the next batch.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import { invoke } from "@tauri-apps/api/core";
 import { request, runJob, addLog, errorText, CANCELED, type RpcError } from "./engine.svelte";
 import { project, openProject } from "./project.svelte";
 import type { ProjectSummary } from "./project.svelte";
@@ -109,6 +110,11 @@ export const batch = $state({
   noDiary: false,
   calFile: "",
   noCal: false,
+  /** calibration file made with "New file…": it may not exist before the batch creates it */
+  calNew: "",
+  /** whether the chosen and "last used" diary/calibration files exist (path -> exists);
+   *  a path not checked yet is not in the map */
+  fileExists: {} as Record<string, boolean>,
   sensorLocation: "",
   trunkDir: "",
   calfDir: "",
@@ -227,8 +233,48 @@ export function secondaryFolder(which: "trunk" | "calf") {
   };
 }
 
+/** check whether the chosen and "last used" diary/calibration files exist (fills batch.fileExists) */
+export async function updateFileExists(): Promise<void> {
+  const s = batch.info?.settings;
+  const paths = [...new Set([batch.diaryFile, batch.calFile, s?.diary_file ?? "", s?.cal_file ?? ""].filter(Boolean))];
+  if (!paths.length) return;
+  try {
+    const r = await invoke<boolean[]>("files_exist", { paths });
+    paths.forEach((p, i) => (batch.fileExists[p] = r[i]));
+  } catch (e) {
+    addLog("error", `files_exist: ${errorText(e)}`);
+  }
+}
+
+/** a path that was checked and does not exist */
+export function fileMissing(path: string): boolean {
+  return !!path && batch.fileExists[path] === false;
+}
+
+/** the chosen diary/calibration file does not exist: the batch must not run without it */
+export function batchFileErrors(): string[] {
+  const e: string[] = [];
+  if (!batch.noDiary && fileMissing(batch.diaryFile))
+    e.push(`The chosen diary was not found: ${batch.diaryFile}. Choose it again, or choose 'No diary'.`);
+  if (!batch.noCal && fileMissing(batch.calFile)) {
+    if (batch.calFile !== batch.calNew)
+      e.push(`The chosen calibration file was not found: ${batch.calFile}. Choose it again, or choose 'No calibration file'.`);
+    else if (!batch.info?.settings.ADDAUTOCAL)
+      e.push(`The new calibration file ${batch.calFile} is only created when adding autocalibration results is on (Settings). Turn it on, or choose an existing file.`);
+  }
+  return e;
+}
+
 export async function runBatch() {
   if (!project.info) return;
+  // the files may have been moved or deleted since they were chosen
+  await updateFileExists();
+  const missing = batchFileErrors();
+  if (missing.length) {
+    batch.error = missing.join(" ");
+    addLog("error", batch.error);
+    return;
+  }
   batch.running = true;
   batch.result = null;
   batch.error = "";
@@ -264,6 +310,7 @@ export function newBatch() {
   batch.noDiary = false;
   batch.calFile = "";
   batch.noCal = false;
+  batch.calNew = "";
   batch.sensorLocation = "";
   batch.result = null;
   batch.error = "";

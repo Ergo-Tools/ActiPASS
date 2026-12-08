@@ -16,6 +16,9 @@ Changes:
    the project was opened again).
 7. `Actipass_StatsTables.json` (the settings that made the statistics tables) is kept in the project's
    `ProjectSettings` folder; an existing file is moved there at the next statistics run.
+8. Fixed: a chosen diary or calibration file that does not exist (for example the last used file of a project
+   copied from another PC) ran the batch without it. It is now shown as an error that blocks Start, and the
+   "Last used" button is only offered when the file exists.
 
 ## 2026.12.7-beta (2026-12-08)
 

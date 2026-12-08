@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 mod engine;
+mod files;
 mod mail;
 mod qc;
 
@@ -20,6 +21,7 @@ pub fn run() {
             engine::engine_request,
             engine::engine_info,
             qc::qc_images,
+            files::files_exist,
             mail::mail_with_attachment,
         ])
         .setup(|app| {
