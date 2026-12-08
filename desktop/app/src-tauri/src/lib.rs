@@ -23,10 +23,11 @@ pub fn run() {
             mail::mail_with_attachment,
         ])
         .setup(|app| {
-            // title bar: "Actipass <version>" (release builds carry e.g. 2026.11.3-alpha)
+            // title bar as in the classic app: "Actipass 2026.12.7 Beta" (app version 2026.12.7-beta)
             if let Some(w) = app.get_webview_window("main") {
                 let dev = if cfg!(debug_assertions) { " (development build)" } else { "" };
-                let _ = w.set_title(&format!("Actipass {}{dev}", app.package_info().version));
+                let version = title_version(&app.package_info().version.to_string());
+                let _ = w.set_title(&format!("Actipass {version}{dev}"));
             }
             Ok(())
         })
@@ -41,4 +42,29 @@ pub fn run() {
             tauri::async_runtime::block_on(async move { engine.stop(&handle).await });
         }
     });
+}
+
+/// The app version for the title bar: the pre-release suffix as a capitalised word
+/// ("2026.12.7-beta" -> "2026.12.7 Beta"); a version without a suffix is unchanged.
+fn title_version(version: &str) -> String {
+    match version.split_once('-') {
+        Some((v, pre)) if !pre.is_empty() => {
+            let mut c = pre.chars();
+            let first = c.next().map(|f| f.to_uppercase().collect::<String>()).unwrap_or_default();
+            format!("{v} {first}{}", c.as_str())
+        }
+        _ => version.to_string(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::title_version;
+
+    #[test]
+    fn title_version_capitalises_the_suffix() {
+        assert_eq!(title_version("2026.12.7-beta"), "2026.12.7 Beta");
+        assert_eq!(title_version("2026.12.7-alpha"), "2026.12.7 Alpha");
+        assert_eq!(title_version("2026.12.7"), "2026.12.7");
+    }
 }

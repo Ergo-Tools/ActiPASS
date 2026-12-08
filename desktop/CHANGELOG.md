@@ -1,14 +1,17 @@
 # Actipass desktop app: change log
 
-## 2026.12.7-alpha (2026-12-08)
+## 2026.12.7-beta (2026-12-08)
 
 Released together with the classic Actipass app 2026.12.7.
 
 Changes:
-1. Diary: forced-wear events `FW`, `ForceW`, `ForcedW` and `MW` overrule the automatic non-wear (also the
+1. The desktop app is now **beta** (it was alpha): versions end in `-beta` (setup
+   `Actipass_2026.12.7-beta_x64-setup.exe`), as the classic Actipass app, which is released as beta too.
+   The title bar shows the version as the classic app does: "Actipass 2026.12.7 Beta".
+2. Diary: forced-wear events `FW`, `ForceW`, `ForcedW` and `MW` overrule the automatic non-wear (also the
    non-wear trimming at the start and end of the data) in the diary period (engine, shared with the classic
    app; see its ChangeLog.txt).
-2. Fixed (engine, shared with the classic app): in non-wear detection a diary event no longer also covers
+3. Fixed (engine, shared with the classic app): in non-wear detection a diary event no longer also covers
    the first second of the next event.
 
 ## 2026.12.6-alpha (2026-12-07)

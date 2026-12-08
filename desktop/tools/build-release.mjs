@@ -28,8 +28,8 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, "..");
 const engineDir = path.join(repo, "engine-matlab");
 const appDir = path.join(repo, "app");
-/** pre-release suffix of the desktop app ("" for a final release) */
-export const PRERELEASE = "alpha";
+/** pre-release suffix of the desktop app ("" for a final release); "beta", as the classic Actipass app */
+export const PRERELEASE = "beta";
 
 export function actipassVersion() {
   let cfgFile = path.join(engineDir, "paths.local.json");
@@ -99,7 +99,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const outDir = path.join(appDir, "src-tauri", "target");
   fs.mkdirSync(outDir, { recursive: true });
   const versionConf = path.join(outDir, "version.conf.json");
-  // the app carries a pre-release suffix while it is tested (alpha, beta); the engine and the
+  // the app carries a pre-release suffix (beta, as the classic app); the engine and the
   // Actipass version stay plain, so both GUIs keep one version number
   const appVersion = PRERELEASE ? `${v.version}-${PRERELEASE}` : v.version;
   console.log(`build-release: app version ${appVersion}`);

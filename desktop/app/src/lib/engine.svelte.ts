@@ -84,7 +84,7 @@ export function versionMismatch(): string {
   const ev = hello?.engineVersion;
   const av = engine.info?.appVersion;
   if (!ev || !av || engine.info?.devBuild) return "";
-  // the app may carry a pre-release suffix (2026.11.3-alpha); the engine has the plain version
+  // the app may carry a pre-release suffix (2026.12.7-beta); the engine has the plain version
   if (ev !== av.replace(/-.*$/, "")) return `The engine is version ${ev}, this app is ${av}. ${REINSTALL}`;
   if (hello?.deployed && EXPECTED_ENGINE_BUILD && hello.engineBuild !== EXPECTED_ENGINE_BUILD)
     return `The installed engine (build ${hello.engineBuild || "unknown, an older engine"}) is not the engine build of this app ` +
