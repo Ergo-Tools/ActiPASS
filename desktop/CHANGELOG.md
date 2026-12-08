@@ -1,5 +1,15 @@
 # Actipass desktop app: change log
 
+## 2026.12.8-beta (not released yet)
+
+Released together with the classic Actipass app 2026.12.8.
+
+Changes:
+1. The engine is built with **MATLAB R2026b**: the engine setup installs the MATLAB Runtime R2026b (a new
+   download, also on computers that have the R2024b Runtime of the classic app; each app uses its own). The
+   R2026b Runtime has no Java, so the engine starts and stops faster.
+2. Faster and stricter licence check (the same licence files).
+
 ## 2026.12.7-beta (2026-12-08)
 
 Released together with the classic Actipass app 2026.12.7.

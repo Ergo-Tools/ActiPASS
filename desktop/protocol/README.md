@@ -43,7 +43,7 @@ actipass_engine.exe <port> <token> [<host>] [<idleTimeoutSec>]
 
 With fewer than two arguments the exe prints a usage line and exits with status 2; an invalid port
 or another start error exits with status 1. The installed engine is
-`%ProgramFiles%\Ergo-Tools\Actipass Engine\application\actipass_engine.exe` (MATLAB Runtime R2024b).
+`%ProgramFiles%\Ergo-Tools\Actipass Engine\application\actipass_engine.exe` (MATLAB Runtime R2026b).
 
 In MATLAB (development, from the `engine-matlab` folder):
 
@@ -446,7 +446,7 @@ Result: `{files, status: "Demo batch completed"}`. Progress job `debug.demoJob`,
 `>` app to engine, `<` engine to app (one JSON message per line; values shortened):
 
 ```
-< {"jsonrpc":"2.0","method":"engine.hello","params":{"token":"9f2c...","engine":"matlab","engineVersion":"<version>","engineBuild":"<version>.<build>","matlabVersion":"24.2.0.... (R2024b)","deployed":true,"pid":12345,"paths":{"config":"","actipass":"","utils":"","binaryFileSupport":"","actipassFound":true,"warnings":[]}}}
+< {"jsonrpc":"2.0","method":"engine.hello","params":{"token":"9f2c...","engine":"matlab","engineVersion":"<version>","engineBuild":"<version>.<build>","matlabVersion":"26.2.0.... (R2026b)","deployed":true,"pid":12345,"paths":{"config":"","actipass":"","utils":"","binaryFileSupport":"","actipassFound":true,"warnings":[]}}}
 > {"jsonrpc":"2.0","id":1,"method":"debug.demoJob","params":{"files":2,"steps":2,"delay":0.5}}
 < {"jsonrpc":"2.0","method":"progress","params":{"job":"debug.demoJob","title":"Demo batch","value":0,"message":"Initializing...","indeterminate":false}}
 < {"jsonrpc":"2.0","method":"log","params":{"level":"info","text":"Demo batch started: 2 files x 2 steps","time":"10:15:02"}}

@@ -1,3 +1,12 @@
+Actipass Version 2026.12.8 (not released yet)
+#############################################
+
+Changes:
+1. The desktop app's engine is built with MATLAB R2026b (MATLAB Runtime R2026b). The classic app and the CLI are
+   still built with R2024b.
+2. Faster and stricter licence check of the distributed binaries (app, engine and CLI); existing licences stay
+   valid.
+
 Actipass Version 2026.12.7 (2026-12-08)
 #############################################
 

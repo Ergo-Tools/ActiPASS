@@ -8,7 +8,7 @@
 // the engine exe and its installer. This script
 //   1. reads that version (ActiPASSV2 folder from engine-matlab/paths.local.json),
 //   2. checks that the engine installer in engine-matlab/build/dist has the same version
-//      (otherwise run tools/build_engine.m in MATLAB R2024b first),
+//      (otherwise run tools/build_engine.m in MATLAB R2026b first),
 //   3. runs `tauri build` with tauri.release.conf.json and {"version": <version>-<PRERELEASE>}, so the
 //      app, its Windows file version and the setup name (Actipass_<version>_x64-setup.exe)
 //      all carry it. tauri.conf.json keeps a placeholder version for development builds.
@@ -93,7 +93,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const engineVersion = fs.existsSync(distVer) ? fs.readFileSync(distVer, "utf8").trim() : "";
   if (!dev && engineVersion !== v.version) {
     fail(`engine installer is ${engineVersion || "missing"} (engine-matlab/build/dist), expected ${v.version}.\n` +
-      "  Build it first in MATLAB R2024b: cd tools; build_engine");
+      "  Build it first in MATLAB R2026b: cd tools; build_engine");
   }
 
   const outDir = path.join(appDir, "src-tauri", "target");

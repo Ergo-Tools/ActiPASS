@@ -103,7 +103,7 @@ arguments
 end
 
 %% intialize actipass_cli
-version="2026.12.7"; % actipass_cli version string
+version="2026.12.8"; % actipass_cli version string
 exitcode=0; % legacy decimal return code (deprecated)
 status=0;   % exit status (process exit code when deployed)
 

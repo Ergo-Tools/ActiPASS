@@ -5,7 +5,7 @@
 - `engine-batch.mjs`: run one real batch through the engine (to compare with a GUI batch).
 - `engine-client.mjs`: small client used by the scripts. Env `ACTIPASS_ENGINE_EXE` = compiled
   engine to test instead of `matlab -batch`.
-- `build_engine.m`: compile the engine and its installer (run in MATLAB R2024b; see
+- `build_engine.m`: compile the engine and its installer (run in MATLAB R2026b; see
   engine-matlab/README.md).
 - `build-release.mjs` (`npm run build:release` in `app/`): builds `Actipass_<version>_x64-setup.exe`,
   which runs the engine installer. Version from `ActiPASS_UI_MATLAB2024.prj` (one source for app,
