@@ -81,6 +81,7 @@ warning=string([]); % the string containing warnings
 smplTimes=Acc(smpls1S,1); % the time vector for the selected samples in datenum format
 NotWornLogic = false(length(smplTimes),1); % the logical vector to hold NW data
 NWForce=false(length(smplTimes),1); % Vector to record forced NW times from diary
+WForce=false(length(smplTimes),1); % Vector to record forced wear times from diary
 NightLogic=false(length(smplTimes),1); % Vector to hold night-time logic either from diary or
 
 % find the moving-standard-deviation with a window of FiltWinSz
@@ -177,7 +178,7 @@ for i=1:length(StartOff)
 end
 
 
-%% iterate through diaryStruct to find any forced NW and bed/night periods
+%% iterate through diaryStruct to find any forced NW, forced wear and bed/night periods
 oldEvent="NE";
 
 % also find indices corresponding to the diary transitions if exist
@@ -209,6 +210,9 @@ for itrEvnt=1:length(eventIndices)-1
        
     elseif any(strcmpi(currEvent,["NW","MNW","FNW","ForcedNW"]),'all') %different types of NW keywords coming from diary
         NWForce(EventIndcs)=true;
+
+    elseif any(strcmpi(currEvent,["FW","ForceW","ForcedW","MW"]),'all') %different types of forced-wear keywords coming from diary
+        WForce(EventIndcs)=true;
     
     elseif  strcmpi(currEvent,"NE") || contains(currEvent,"leisure",'IgnoreCase',true) 
         T = rem(smplTimes(EventIndcs),1);
@@ -240,6 +244,9 @@ else
     end
     NotWornLogic=NotWornLogic | NWForce;
 end
+
+% diary forced-wear periods overrule the automatic non-wear (applied last, so they are never trimmed)
+NotWornLogic=NotWornLogic & ~WForce;
 
 % find wear days based on wear-time per day and warn if too many non wear segments
 WearDays=smplTimes(end)-smplTimes(1)-(sum(NotWornLogic)/(24*60*60));

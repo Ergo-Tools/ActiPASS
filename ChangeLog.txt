@@ -1,3 +1,18 @@
+Actipass Version 2026.12.7 (2026-12-08)
+#############################################
+
+Changes:
+1. Diary: new forced-wear events "FW", "ForceW", "ForcedW" and "MW" (forced or manual wear), the opposite of
+   the non-wear events NW, MNW, FNW and ForcedNW. Non-wear found by the automatic algorithm in a forced-wear
+   period is ignored and the detected activities are kept; use it only when the participant surely wore the
+   accelerometer (for example sitting very still for a long time). It is applied last, after the night
+   correction and the diary non-wear (library/ProcessNonWearAndBedtime.m), and also in the non-wear of the
+   quality check (library/NotWornQC.m), so forced-wear periods at the start or end of the data are not trimmed
+   and are used for the flip/rotation checks. Like any diary event it ends at the next event, and its time is
+   reported under the event name (for example "FW"), not under Work or Leisure. The example diary
+   (docs/Extra/ActiPASS-Diary-example.xlsx) shows it; its instructions now say "Actipass".
+2. Actipass CLI 2026.12.7: the same forced-wear events.
+
 Actipass Version 2026.12.6 (2026-12-07)
 #############################################
 

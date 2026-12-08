@@ -4,8 +4,9 @@ function Akt = ProcessNonWearAndBedtime(firstday,V,Acc,SF,Tid,Akt,diaryStrct,Set
 % flag the diary night/bedtime as lying depending on Settings
 %
 % Calls the function 'NotWorn' for estimation of not-worn periods. For night/bed periods the not-worn criteria is modified
-% so not-worn periods with less than 50% of not-worn are considered worn. Diary defined NW events overrule
-% the automatic procedure.
+% so not-worn periods with less than 50% of not-worn are considered worn. Diary defined NW events
+% (NW, MNW, FNW, ForcedNW) overrule the automatic procedure, and diary forced-wear events (FW, ForceW, ForcedW, MW)
+% overrule any automatically detected non-wear (applied last).
 %
 % Input:
 % firstDay [boolean]: Whether data comes from the first day or not (used to handle diaryStruct data)
@@ -14,7 +15,7 @@ function Akt = ProcessNonWearAndBedtime(firstday,V,Acc,SF,Tid,Akt,diaryStrct,Set
 % SF: Sample time (N=SF*n).
 % Tid [n]: Time array (1 sec. step, datenum values).
 % Akt [n]: Activity array (1 sec. step)
-% diaryStrct: The diary structure containing manual NW and Night time data
+% diaryStrct: The diary structure containing manual NW, forced wear and Night time data
 % Settings: The Settings structure form main Actipass program
 %
 % Output:
@@ -52,6 +53,8 @@ persistent oldEvent;
 NightLogic=false(length(Tid),1); % Vector to hold night-time logic either from diary or
 
 NWForce=false(length(Tid),1); % Vector to record forced NW times from diary
+
+WForce=false(length(Tid),1); % Vector to record forced wear times from diary
 
 % also find indices corresponding to the diary transitions if exist
 [dTicks,dtickIndices]=matchDiaryTicks(diaryStrct.Ticks,Tid); % matched on whole seconds
@@ -102,7 +105,10 @@ for itrEvnt=1:length(eventIndices)-1
         end
     elseif  any(strcmpi(currEvent,["NW","MNW","FNW","ForcedNW"]),'all') %different types of NW keywords coming from diary
         NWForce(EventIndcs)=true;
-    
+
+    elseif  any(strcmpi(currEvent,["FW","ForceW","ForcedW","MW"]),'all') %different types of forced-wear keywords coming from diary
+        WForce(EventIndcs)=true;
+
     elseif lieBed
         NightLogic(EventIndcs(bedLgc(EventIndcs)))=true;
         
@@ -142,5 +148,8 @@ else
     end
     NW=NW | NWForce;
 end
+
+% diary forced-wear periods overrule the automatic non-wear (applied last)
+NW=NW & ~WForce;
 
 Akt(NW)=0;

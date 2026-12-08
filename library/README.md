@@ -24,8 +24,8 @@ non-wear, orientation checks, synchronisation, figures and small helpers.
 | [`findCadenceN.m`](findCadenceN.m) | Step frequency (cadence) from the thigh acceleration (FFT algorithm) |
 | [`findCadenceMotus.m`](findCadenceMotus.m) | **Experimental:** step frequency (cadence) from the thigh swing (Motus algorithm, ported from [ActiMotus](https://github.com/actimotus/actimotus), BSD 3-Clause; setting `CADALG` = `Motus`) |
 | [`NotWorn.m`](NotWorn.m) | Non-wear periods |
-| [`NotWornQC.m`](NotWornQC.m) | Non-wear periods for the quality check (auto trim) |
-| [`ProcessNonWearAndBedtime.m`](ProcessNonWearAndBedtime.m) | Thigh non-wear with time-in-bed adjustment |
+| [`NotWornQC.m`](NotWornQC.m) | Non-wear periods for the quality check (auto trim), with diary non-wear/forced-wear periods |
+| [`ProcessNonWearAndBedtime.m`](ProcessNonWearAndBedtime.m) | Thigh non-wear with time-in-bed adjustment and diary non-wear/forced-wear periods |
 | [`WarmNightT.m`](WarmNightT.m) | Warm night periods (diary or time of day) |
 | [`QCFlipRotation.m`](QCFlipRotation.m) | Quality check of the thigh orientation (inside-out, upside-down, 90 degree rotation) and correction |
 | [`TrunkFlipRot.m`](TrunkFlipRot.m) | Automatic correction of the trunk orientation |

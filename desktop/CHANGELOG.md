@@ -1,5 +1,14 @@
 # Actipass desktop app: change log
 
+## 2026.12.7-alpha (2026-12-08)
+
+Released together with the classic Actipass app 2026.12.7.
+
+Changes:
+1. Diary: forced-wear events `FW`, `ForceW`, `ForcedW` and `MW` overrule the automatic non-wear (also the
+   non-wear trimming at the start and end of the data) in the diary period (engine, shared with the classic
+   app; see its ChangeLog.txt).
+
 ## 2026.12.6-alpha (2026-12-07)
 
 Released together with the classic Actipass app 2026.12.6.
