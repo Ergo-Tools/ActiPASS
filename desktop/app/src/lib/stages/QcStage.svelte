@@ -201,6 +201,11 @@
 
   const bad = (v: string | null) => v === null || v.toLowerCase() === "yes" || v.toLowerCase() === "cal-error";
   const join = (...p: string[]) => p.join("\\").replace(/[\\/]+/g, "\\");
+  const notEditable = "QC_Status can be changed in the master QC table.";
+  // short count for the toolbar in figure view (the full line in the other views)
+  const countText = $derived(t ? `${selPos >= 0 ? `${selPos + 1} / ` : ""}${rows.length}` : "");
+  const countTitle = $derived(t ? `Subject ${selPos + 1} of ${rows.length}` +
+    (search ? ` matching "${search}" (${t.rows.length} in the table)` : "") : "");
   const keysHint = $derived(view === "figure"
     ? "←/→ or ↑/↓: previous/next subject · PgUp/PgDn or click: figure pages"
     : "↑/↓: previous/next subject · ←/→: figure pages · double-click a row: figure view");
@@ -215,20 +220,27 @@
   {#if dir && !jobRunning}
     <label>Table
       <select value={sourceChoice} onchange={(e) => changeSource(e.currentTarget.value)} disabled={qc.loading || qc.saving}>
-        <option value="">Master QC table (all batches)</option>
-        {#each [...(project.info?.batches ?? [])].reverse() as b}<option value={b}>Batch {b}</option>{/each}
+        <option value="" title="All batches">Master QC table</option>
+        {#if project.info?.batches.length}<optgroup label="Batches">
+          {#each [...(project.info?.batches ?? [])].reverse() as b}<option value={b}>{b}</option>{/each}
+        </optgroup>{/if}
       </select>
     </label>
     <label>Sort
-      <select bind:value={sort}><option value="original">as in the table</option><option value="status">QC_Status (NotOK first)</option></select>
+      <select bind:value={sort}><option value="original">Table order</option><option value="status" title="QC_Status NotOK first">NotOK first</option></select>
     </label>
-    <input class="search" type="search" placeholder="Search subject ID or file" bind:value={search} />
+    <input class="search" type="search" placeholder="Search ID or file" title="Search subject ID or file name" bind:value={search} />
     <div class="views" role="group" aria-label="View">
       <button class:on={view === "split"} onclick={() => (view = "split")} title="Table and figure">Split</button>
       <button class:on={view === "table"} onclick={() => (view = "table")} title="Table only">Table</button>
       <button class:on={view === "figure"} onclick={() => (view = "figure")} title="Figure only">Figure</button>
     </div>
     <button onclick={() => loadQc(dir, sourceChoice)} disabled={!connected || qc.loading || !!engine.busy}>Reload</button>
+    <span class="spacer"></span>
+    <span class="links">
+      <button class="link" onclick={() => revealItemInDir(qc.table?.file ?? dir)} disabled={!qc.table}>QC table file</button>
+      <button class="link" onclick={() => revealItemInDir(join(dir, "QC_Distributions"))}>QC distributions</button>
+    </span>
   {/if}
 </div>
 
@@ -280,18 +292,16 @@
       </tbody>
     </table>
   </div>
-  <div class="countline">
-    <p class="muted small">{rows.length} of {t.rows.length} subject(s){search ? ` matching "${search}"` : ""}{selPos >= 0 ? `, ${selPos + 1} selected` : ""}. {keysHint}.
-      {#if !t.editable}QC_Status can be changed in the master QC table.{/if}</p>
-    <span class="links">
-      <button class="link" onclick={() => revealItemInDir(qc.table?.file ?? dir)} disabled={!qc.table}>QC table file</button>
-      <button class="link" onclick={() => revealItemInDir(join(dir, "QC_Distributions"))}>QC distributions</button>
-    </span>
-  </div>
+  {#if view !== "figure"}
+    <div class="countline">
+      <p class="muted small">{rows.length} of {t.rows.length} subject(s){search ? ` matching "${search}"` : ""}{selPos >= 0 ? `, ${selPos + 1} selected` : ""}. {keysHint}.
+        {#if !t.editable}{notEditable}{/if}</p>
+    </div>
+  {/if}
 
   {#if sel && view !== "table"}
     <div class="subject card" class:fill={view === "figure"}>
-      <div class="row">
+      <div class="row controls">
         <button onclick={() => step(-1)} disabled={selPos <= 0} title="Previous subject">◀ Previous</button>
         {#if view === "figure"}
           <!-- figure view has no table: choose the subject here (current sort and search) -->
@@ -302,8 +312,13 @@
           <strong class="mono id">{sel[iId]}</strong>
         {/if}
         <button onclick={() => step(1)} disabled={selPos >= rows.length - 1} title="Next subject">Next ▶</button>
+        {#if view === "figure"}
+          <!-- figure view has no count line: the position here, the keys in its tooltip -->
+          <span class="muted count" title={`${countTitle}. ${keysHint}.${t.editable ? "" : " " + notEditable}`}>{countText}</span>
+        {/if}
         <label>QC_Status
-          <select value={status(sel) ?? ""} onchange={(e) => setStatus(e.currentTarget.value)} disabled={!t.editable || qc.saving}>
+          <select value={status(sel) ?? ""} onchange={(e) => setStatus(e.currentTarget.value)} disabled={!t.editable || qc.saving}
+            title={t.editable ? "" : notEditable}>
             {#if status(sel) === null}<option value="">(none)</option>{/if}
             {#each QC_STATUSES as s}<option value={s}>{s}</option>{/each}
           </select>
@@ -313,24 +328,23 @@
           <span class="flagslabel">Flags</span><HelpLink doc={manual("qc", "flags")} label="Flags" />
           {#if flagsOn.length}{#each flagsOn as f}<span class="flag">{f}</span>{/each}{:else}<span class="noflag">No flags</span>{/if}
         </span>
-      </div>
-      <!-- what the figure is of: the file (prominent) and its batch -->
-      <div class="info">
-        {#if iFile >= 0}<span><span class="infolabel">File</span><span class="mono file">{sel[iFile]}</span></span>{/if}
-        <span><span class="infolabel">Batch</span><span class="muted">{iBatch >= 0 ? sel[iBatch] : qc.source}</span></span>
+        <!-- the batch of the figure (the file name is in the figure's title) -->
+        <span class="batch" title={iFile >= 0 ? sel[iFile] ?? "" : ""}><span class="infolabel">Batch</span><span class="muted">{iBatch >= 0 ? sel[iBatch] : qc.source}</span></span>
+        {#if images.length}
+          <span class="pageinfo small">
+            {#if images.length > 1}<span>Page {page + 1} of {images.length}</span>{/if}
+            <button class="link" onclick={() => revealItemInDir(images[page])}>Show in folder</button>
+          </span>
+        {/if}
       </div>
       {#if images.length}
         <div class="figure">
           <button class="img" class:big={view === "figure"} class:late={figureLate} onclick={() => turn(1)} title="Click for the next page">
             <img src={convertFileSrc(images[page])} alt={`QC figure ${page + 1} of ${shownFor}`} />
           </button>
-          <div class="row small">
-            {#if images.length > 1}<span>Page {page + 1} of {images.length}</span>{/if}
-            <button class="link" onclick={() => revealItemInDir(images[page])}>Show in folder</button>
-          </div>
         </div>
       {:else}
-        <p class="muted">{imgError || "No QC figure for this subject (visualizations off, or the batch folder was removed)."}</p>
+        <p class="muted">{imgError || "No QC figure for this subject (visualizations off, or the batch folder was removed)."}{iFile >= 0 && sel[iFile] ? ` File: ${sel[iFile]}` : ""}</p>
       {/if}
     </div>
   {/if}
@@ -339,14 +353,16 @@
 {/if}
 
 <style>
-  .head { display: flex; align-items: center; gap: 0.8rem; flex-wrap: wrap; margin-bottom: 0.6rem; }
+  .head { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; margin-bottom: 0.6rem; }
   .head h1 { margin: 0 0.6rem 0 0; }
   .head label { display: inline-flex; align-items: center; gap: 0.4rem; }
-  .search { width: 12rem; }
+  .search { width: 10rem; }
   /* subject count and hints, with the links to the files on the right */
-  .countline { display: flex; align-items: baseline; gap: 0.3rem 1rem; flex-wrap: wrap; }
-  .countline p { flex: 1 1 24rem; margin: 0.5rem 0; }
-  .countline .links { display: inline-flex; gap: 1rem; margin-left: auto; }
+  .countline p { margin: 0.5rem 0; }
+  /* links to the project's QC files at the right of the toolbar */
+  .head .spacer { flex: 1; }
+  .links { display: inline-flex; gap: 1rem; }
+  .count { white-space: nowrap; cursor: help; }
   .views { display: inline-flex; }
   .views button { border-radius: 0; margin-left: -1px; }
   .views button:first-child { border-radius: var(--radius) 0 0 var(--radius); margin-left: 0; }
@@ -375,16 +391,16 @@
   td.changed { font-weight: 700; text-decoration: underline dotted; }
   /* the subject card a little smaller than the rest of the app (controls are sized in em),
      so the figure gets more of the window */
-  .subject { margin-top: 0.6rem; font-size: 0.9rem; padding: 0.7rem 0.9rem; }
+  .subject { margin-top: 0.5rem; font-size: 0.9rem; padding: 0.5rem 0.7rem; }
   .subject > .row { gap: 0.5rem; }
   .id { font-size: 1.1em; }
   .idsel { font-size: 1.05em; font-weight: 600; max-width: 18rem; }
   /* flags next to QC_Status (the decision they are for); wrap below only when there are many */
   .subject .flags { margin-left: 0.5rem; }
-  /* file and batch of the figure: own line, labelled */
-  .info { display: flex; flex-wrap: wrap; gap: 0.2rem 1.6rem; align-items: baseline; margin-top: 0.45rem; }
+  /* batch of the figure (file name in its tooltip), then page and "Show in folder" at the right */
+  .batch { margin-left: 0.6rem; white-space: nowrap; }
+  .pageinfo { margin-left: auto; display: inline-flex; gap: 1rem; align-items: baseline; }
   .infolabel { font-size: 0.78em; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin-right: 0.45rem; }
-  .file { font-size: 1em; word-break: break-all; }
   /* the flags as a field of their own: a framed box; filled dark orange-brown tags, or a
      green "No flags"; the box only lightly tinted */
   .flags { --flag: #9a4b14; display: inline-flex; flex-wrap: wrap; gap: 0.35rem; align-items: center;
@@ -396,8 +412,9 @@
   .flag { background: var(--flag); color: #fff; font-weight: 600; border-radius: 4px; padding: 0.05em 0.45em; font-size: 0.92em; }
   .noflag { background: var(--ok); color: #fff; font-weight: 600; border-radius: 4px; padding: 0.05em 0.45em; font-size: 0.92em; }
   .changedtag { color: var(--accent); font-weight: 600; font-size: 0.9em; }
-  .figure { margin-top: 0.5rem; }
-  .img { display: block; width: 100%; padding: 0; border: 1px solid var(--border); background: #fff; cursor: pointer; }
+  .figure { margin-top: 0.4rem; }
+  /* no frame: the figure has its own white background */
+  .img { display: block; width: 100%; padding: 0; border: none; background: none; cursor: pointer; }
   .img img { display: block; width: 100%; height: auto; max-height: 78vh; object-fit: contain; }
   /* figure view: the subject card takes the height left under the toolbar and the figure
      as much of it as it can (scaled down, aspect kept), whatever wraps above it */
@@ -405,7 +422,7 @@
   .subject.fill .figure { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
   .img.big { flex: 1 1 0; min-height: 0; display: flex; justify-content: center; align-items: flex-start;
     border: none; background: none; }
-  .img.big img { width: auto; height: auto; max-width: 100%; max-height: 100%; border: 1px solid var(--border); background: #fff; }
+  .img.big img { width: auto; height: auto; max-width: 100%; max-height: 100%; }
   /* the figure of the previous subject while the selection moves on (key held down) */
   .img.late img { opacity: 0.45; }
 </style>
