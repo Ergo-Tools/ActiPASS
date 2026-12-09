@@ -13,6 +13,7 @@
   import SettingsSections from "../components/SettingsSections.svelte";
   import { licenceLabel, propassModeName } from "../licence";
   import { settingsTabs, settingsTab, selectSettingsTab, type SettingsTabId } from "../nav.svelte";
+  import { revealItemInDir } from "@tauri-apps/plugin-opener";
 
   let info = $derived(batch.info);
 
@@ -38,6 +39,12 @@
   let running = $derived(batch.running || engine.busy === "batch.run");
   let noProject = $derived(!settingsProjectDir());
   let propass = $derived(!!info?.settings.PROPASS);
+  // what ProPASS mode means here (tooltip of the check box; shown under the header while it is on)
+  let propassHint = $derived(
+    (info?.licence.evaluation ? "Always on in evaluation mode (no valid licence, see About). " :
+      info?.licence.propass ? "Always on with a ProPASS licence. " : "") +
+    "ProPASS default settings and parameters; only ID format, orientation, visualizations, intensity algorithm " +
+    "and the Statistics page choices can be changed.");
 
   async function setProPASS(on: boolean) {
     if (on && !(await ask("ProPASS mode sets all settings and algorithm parameters of this project back to the defaults " +
@@ -81,55 +88,59 @@
   let paramsDisabled = $derived(running || noProject || propass);
 </script>
 
-<h1>Settings<HelpLink doc={manual("settings")} /></h1>
-<p class="muted">How the data are processed. Settings belong to the project: each project keeps its own, and every batch uses the settings of its project.</p>
+<!-- header (as the Quality check toolbar): title, tabs and ProPASS mode in one row, the project's
+     settings file and licence in a status line; it stays at the top while a tab scrolls -->
+<div class="head">
+  <div class="bar">
+    <h1>Settings<HelpLink doc={manual("settings")} /></h1>
+    {#if connected && info}
+      <div class="tabs" role="tablist" aria-label="Settings groups">
+        {#each settingsTabs as t (t.id)}
+          {@const n = changedCount(t.id)}
+          <button type="button" role="tab" id={"settings-tab-" + t.id} aria-controls={"settings-panel-" + t.id}
+            aria-selected={settingsTab.id === t.id} tabindex={settingsTab.id === t.id ? 0 : -1}
+            class:on={settingsTab.id === t.id} onclick={() => selectSettingsTab(t.id)} onkeydown={tabKey}
+            title={n ? `${n} setting${n === 1 ? "" : "s"} changed from the defaults` : undefined}>
+            {t.label}{#if n}<span class="badge">{n}</span>{/if}
+          </button>
+        {/each}
+      </div>
+      <span class="spacer"></span>
+      <span class="licence" title="Licence (details on the About page)">{licenceLabel(info.licence)}</span>
+      {#key settingsUi.rev}
+        <label class="check mode" title={propassHint}>
+          <input type="checkbox" checked={propass} disabled={info.licence.propass || running || noProject}
+            onchange={(e) => setProPASS(e.currentTarget.checked)} />
+          {propassModeName(info.licence)}
+        </label>
+      {/key}
+      <HelpLink doc={manual("settings", "mode")} label="Mode" />
+    {/if}
+  </div>
+  {#if connected && info}
+    <div class="status">
+      {#if noProject}
+        <span class="warn">No project open: your default settings for new projects (read only).</span>
+      {:else if info.source === "global"}
+        <span>Project <strong class="proj">{projectName()}</strong>: no settings of its own yet (starts with your defaults; saved at the first change or batch).</span>
+      {:else}
+        <span>Project <strong class="proj">{projectName()}</strong></span>
+        <span class="sep">·</span>
+        <button class="link" title={info.configFile} onclick={() => revealItemInDir(info.configFile)}>settings file</button>
+      {/if}
+      <span class="sep">·</span>
+      <button class="link" onclick={saveDefault} disabled={noProject || running} title="Use this project's settings for new projects">Save as defaults for new projects</button>
+      <HelpLink doc={manual("settings", "project-settings")} label="Project settings" />
+    </div>
+    {#if running}<p class="warn note">A batch is running: settings are read only until it has finished.</p>{/if}
+    {#if propass && !noProject}<p class="note pro">{propassHint}</p>{/if}
+    {#if settingsUi.errors.PROPASS}<p class="error note">{settingsUi.errors.PROPASS}</p>{/if}
+  {/if}
+</div>
 
 {#if !connected || !info}
   <div class="card"><p class="warn">Waiting for the engine (see Engine).</p></div>
 {:else}
-  <div class="card">
-    <h2>{noProject ? "No project open" : `Project ${projectName()}`}<HelpLink doc={manual("settings", "project-settings")} label="Project settings" /></h2>
-    {#if noProject}
-      <p class="warn">Open a project to change settings. Shown: your default settings for new projects (read only).</p>
-    {:else if info.source === "global"}
-      <p>This project has no settings of its own yet; it starts with your defaults. The first change (or the first batch) saves them to the project.</p>
-    {:else}
-      <p class="muted">Saved in <span class="mono">{info.configFile}</span></p>
-    {/if}
-    {#if running}<p class="warn">A batch is running: settings are read only until it has finished.</p>{/if}
-    <div class="row">
-      <button onclick={saveDefault} disabled={noProject || running} title="Use this project's settings for new projects">Save as defaults for new projects</button>
-    </div>
-  </div>
-
-  <div class="card">
-    <h2>Mode<HelpLink doc={manual("settings", "mode")} label="Mode" /></h2>
-    <p>{licenceLabel(info.licence)} <span class="muted small">(details on the About page)</span></p>
-    {#key settingsUi.rev}
-      <label class="check">
-        <input type="checkbox" checked={propass} disabled={info.licence.propass || running || noProject}
-          onchange={(e) => setProPASS(e.currentTarget.checked)} />
-        {propassModeName(info.licence)}
-      </label>
-    {/key}
-    <p class="muted small">
-      {info.licence.evaluation ? "Always on in evaluation mode (no valid licence, see About)." : info.licence.propass ? "Always on with a ProPASS licence." :
-        "ProPASS default settings and parameters; only ID format, orientation, visualizations, intensity algorithm and the Statistics page choices can be changed."}
-    </p>
-    {#if settingsUi.errors.PROPASS}<p class="error">{settingsUi.errors.PROPASS}</p>{/if}
-  </div>
-
-  <div class="tabs" role="tablist" aria-label="Settings groups">
-    {#each settingsTabs as t (t.id)}
-      {@const n = changedCount(t.id)}
-      <button type="button" role="tab" id={"settings-tab-" + t.id} aria-controls={"settings-panel-" + t.id}
-        aria-selected={settingsTab.id === t.id} tabindex={settingsTab.id === t.id ? 0 : -1}
-        class:on={settingsTab.id === t.id} onclick={() => selectSettingsTab(t.id)} onkeydown={tabKey}
-        title={n ? `${n} setting${n === 1 ? "" : "s"} changed from the defaults` : undefined}>
-        {t.label}{#if n}<span class="badge">{n}</span>{/if}
-      </button>
-    {/each}
-  </div>
 
   <div class="panel" role="tabpanel" id={"settings-panel-" + settingsTab.id} aria-labelledby={"settings-tab-" + settingsTab.id}>
   {#if settingsTab.id === "processing"}
@@ -182,29 +193,40 @@
   .check { display: inline-flex; align-items: center; gap: 0.4rem; }
   .small { font-size: 0.88em; }
   .error { color: var(--err); }
-  /* tab bar: stays at the top while a long tab scrolls (main is the scroll container) */
-  .tabs {
+  /* header as the Quality check toolbar: title, tabs (segmented) and ProPASS mode in one row, a status
+     line under it; sticky at the top of the scrolling page (main is the scroll container) */
+  .head {
     position: sticky; top: 0; z-index: 2;
-    display: flex; flex-wrap: wrap; gap: 0.25rem;
-    margin: 1.25rem 0 1rem; padding-top: 0.25rem;
-    background: var(--bg);
-    border-bottom: 1px solid var(--border);
+    margin: -0.5rem 0 1rem; padding: 0.5rem 0 0.6rem;
+    background: var(--bg); border-bottom: 1px solid var(--border);
   }
+  .bar { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+  .bar h1 { margin: 0 0.6rem 0 0; }
+  .bar .spacer { flex: 1; }
+  .tabs { display: inline-flex; flex-wrap: wrap; }
   .tabs button {
-    display: inline-flex; align-items: center; gap: 0.45rem;
-    padding: 0.5rem 0.9rem; margin-bottom: -1px;
-    background: transparent; color: var(--muted);
-    border: none; border-bottom: 2px solid transparent; border-radius: 0;
-    font-weight: 500;
+    display: inline-flex; align-items: center; gap: 0.4rem;
+    border-radius: 0; margin-left: -1px;
   }
-  .tabs button:hover { color: var(--text); background: var(--surface-2); }
-  .tabs button.on { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
-  .tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .tabs button:first-child { border-radius: var(--radius) 0 0 var(--radius); margin-left: 0; }
+  .tabs button:last-child { border-radius: 0 var(--radius) var(--radius) 0; }
+  .tabs button.on { background: var(--accent); color: var(--accent-text); border-color: var(--accent); position: relative; }
+  .tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; position: relative; z-index: 1; }
   .badge {
-    min-width: 1.25rem; padding: 0 0.35rem; border-radius: 999px;
-    font-size: 0.75rem; line-height: 1.25rem; text-align: center;
+    min-width: 1.15rem; padding: 0 0.3rem; border-radius: 999px;
+    font-size: 0.72rem; line-height: 1.15rem; text-align: center;
     background: var(--accent-soft); color: var(--accent);
   }
+  .tabs button.on .badge { background: var(--accent-text); color: var(--accent); }
+  .mode { font-weight: 500; }
+  .licence { padding: 0.15rem 0.6rem; border: 1px solid var(--border); border-radius: 999px; font-size: 0.86rem; color: var(--muted); background: var(--surface); }
+  .proj { color: var(--text); font-size: 1rem; font-weight: 600; }
+  .status { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.5rem; font-size: 0.9rem; color: var(--muted); }
+  .status .sep { opacity: 0.6; }
+  .note { margin: 0.4rem 0 0; font-size: 0.86rem; }
+  .pro { display: inline-block; padding: 0.2rem 0.6rem; border-radius: var(--radius); background: var(--accent-soft); color: var(--text); }
+  /* sections scrolled to from other pages (goTo) are not hidden under the sticky header */
+  :global(section[id^="settings-"]) { scroll-margin-top: 7rem; }
   .intro { margin-top: 0; }
   h3 { font-size: 0.98rem; margin: 1rem 0 0.4rem; }
   .params { display: grid; grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr)); gap: 0.3rem 1.5rem; }

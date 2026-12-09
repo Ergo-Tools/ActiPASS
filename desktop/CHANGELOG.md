@@ -27,9 +27,10 @@ Changes:
     format moved from the Settings page to the Statistics page and can be changed in ProPASS mode too.
 11. Settings, Data and Statistics pages: shorter help texts (one line), and every setting has its own "?" that
     opens its description in the manual.
-12. Settings page in tabs: Processing, Trunk & calf, Quality & figures, Statistics and Parameters, below the
-    Project and Mode cards. Each tab shows how many of its settings differ from the defaults, and the app opens
-    the tab used last.
+12. Settings page in tabs: Processing, Trunk & calf, Quality & figures, Statistics and Parameters, in a header
+    (as on the Quality check page) with the licence and the ProPASS mode check box; the project, its settings
+    file and "Save as defaults for new projects" are in a line under it. Each tab shows how many of its settings
+    differ from the defaults, and the app opens the tab used last.
 
 ## 2026.12.7-beta (2026-12-08)
 
