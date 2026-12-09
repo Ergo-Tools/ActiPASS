@@ -19,14 +19,14 @@
 See [**Actipass variable definitions**](https://github.com/Ergo-Tools/ActiPASS/wiki/Actipass-variable-definitions) for more information about the variables and different tables.
 
 ## How stats generation module work
-1. The function [**genStat**](genStats.m) is called by Actipass GUI after the completion of one or more batch processes
-2. [**genStat**](genStats.m) parses the file [**Actipass_QC_MasterFile.xlsx**](https://github.com/Ergo-Tools/ActiPASS/wiki/Actipass-project-folder-structure#actipass_qc_masterfilexlsx)
+1. The function [**genStats**](genStats.m) is called by Actipass GUI after the completion of one or more batch processes
+2. [**genStats**](genStats.m) parses the file [**Actipass_QC_MasterFile.xlsx**](https://github.com/Ergo-Tools/ActiPASS/wiki/Actipass-project-folder-structure#actipass_qc_masterfilexlsx)
 3. It then loads raw (1s epoch) activity and sedentary behaviour data for each participant
 4. It calls the function [**genDlyTable**](genDlyTable.m) and/or [**genEventTable**](genEventTable.m) to generate daily and/or event interval based tables
 5. These functions in turn calls **genVariables**, **genAktStats** and **findBouts** functions.
 
 ## License
-Unless otherwise specified in an individual source file, all source code in this repository are release under **BSD 3-Clause license**. This means if a different license is included in a source file, that license supersedes the BSD 3-Clause license.
+Unless otherwise specified in an individual source file, all source code in this repository is released under **BSD 3-Clause license**. This means if a different license is included in a source file, that license supersedes the BSD 3-Clause license.
 
 **BSD 3-Clause license**
 

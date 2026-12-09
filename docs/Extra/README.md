@@ -1,8 +1,13 @@
 ### Files which are part of Actipass documentation
 
+| File | Contents |
+|---|---|
+| [`ActiPASS-Diary-example.xlsx`](ActiPASS-Diary-example.xlsx) | Example diary (see [Actipass diary file format](https://github.com/Ergo-Tools/ActiPASS/wiki/Actipass-diary-file-format)) |
+| [`ActiPASS_Variable-definitions_NewFormat_ActiPASS_version_1.42.xlsx`](ActiPASS_Variable-definitions_NewFormat_ActiPASS_version_1.42.xlsx), [`…_Version_1.43.xlsx`](ActiPASS_Variable-definitions_NewFormat_ActiPASS_Version_1.43.xlsx), [`…_Version_1.50.xlsx`](ActiPASS_Variable-definitions_NewFormat_ActiPASS_Version_1.50.xlsx) | Variable definitions of older versions (1.42, 1.43 and 1.50), kept for projects made with them. The current definitions are in the wiki: [Actipass variable definitions](https://github.com/Ergo-Tools/ActiPASS/wiki/Actipass-variable-definitions) |
+
 ### License
 
-Unless otherwise specified in an individual source file, all source code in this repository are release under **BSD 3-Clause license**. This means if a different license is included in a source file, that license supersedes the BSD 3-Clause license.
+Unless otherwise specified in an individual source file, all source code in this repository is released under **BSD 3-Clause license**. This means if a different license is included in a source file, that license supersedes the BSD 3-Clause license.
 
 **BSD 3-Clause license**
 

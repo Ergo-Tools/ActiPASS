@@ -1,5 +1,5 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% These files are copied from the Axivity Openmovement GitHub repository under. 
+% These files are copied from the Axivity OpenMovement GitHub repository. 
 % For most recent version see GitHub rep at:
 % https://github.com/openmovementproject/openmovement/tree/master/Software/Analysis/Matlab
 

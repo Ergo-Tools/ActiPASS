@@ -3,7 +3,7 @@
 ### Contents
 
 The classification and analysis algorithms: activity types, reference positions, lying, time-in-bed and sleep,
-kneeling, trunk variables, sit-to-stand, whole-body vibration (WBV) and the experimental raw+posture intensity
+kneeling, sit-to-stand, whole-body vibration (WBV) and the experimental raw+posture intensity
 algorithm.
 
 | File | What it does |
@@ -24,7 +24,6 @@ algorithm.
 | [`calcBedtime.m`](calcBedtime.m) | Time-in-bed (from lying or the diary) and sleep |
 | [`SkottesSlp.m`](SkottesSlp.m) | Sleep estimation during lying or given times-in-bed |
 | [`detectKneeling.m`](detectKneeling.m) | Kneeling/squatting from the calf and thigh accelerometers |
-| [`genTrnkVariables.m`](genTrnkVariables.m) | Daily and interval based trunk variables (as Acti4) |
 | [`genSitToStandTable.m`](genSitToStandTable.m) | Tool: sit-to-stand transition speeds (angular velocity) of a project |
 | [`genClinicSitToStandTable.m`](genClinicSitToStandTable.m) | Tool: sit-to-stand counts in a clinical test |
 | [`calculate_wbv_segments.m`](calculate_wbv_segments.m) | Tool: whole-body vibration (ISO 2631) prediction for sitting segments |
@@ -74,7 +73,7 @@ It has two versions that give the same PAEE:
 
 ### License
 
-Unless otherwise specified in an individual source file, all source code in this repositery are release under **BSD 3-Clause license**. This means if a different license is included in a source file, that license supersedes the BSD 3-Clause license.
+Unless otherwise specified in an individual source file, all source code in this repository is released under **BSD 3-Clause license**. This means if a different license is included in a source file, that license supersedes the BSD 3-Clause license.
 
 **BSD 3-Clause license**
 
