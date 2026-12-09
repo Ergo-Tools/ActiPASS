@@ -25,6 +25,8 @@ Changes:
    around the figure.
 10. ProPASS mode: all choices of the Statistics page can be changed (before: only File exclusion). The table
     format moved from the Settings page to the Statistics page and can be changed in ProPASS mode too.
+11. Settings, Data and Statistics pages: shorter help texts (one line), and every setting has its own "?" that
+    opens its description in the manual.
 
 ## 2026.12.7-beta (2026-12-08)
 

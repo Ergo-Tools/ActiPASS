@@ -49,7 +49,7 @@ export const stages: Stage[] = [
   },
   {
     id: "stats", label: "Statistics", workflow: true, planned: [
-      "Choices per statistics run (schema section statsGen): days, day selection, stat domains, diary matching, file exclusion, valid-day criteria; selected batch only",
+      "Choices per statistics run (schema section statsGen): table format, days, day selection, stat domains, diary matching, file exclusion, valid-day criteria; selected batch only",
       "Statistics options (table format, TAI filter, walk MET, bouts) stay on the Settings page",
       "Run with progress; links to the output tables",
     ],

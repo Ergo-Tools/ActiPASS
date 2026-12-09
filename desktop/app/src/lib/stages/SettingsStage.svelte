@@ -19,7 +19,7 @@
 
   async function setProPASS(on: boolean) {
     if (on && !(await ask("ProPASS mode sets all settings and algorithm parameters of this project back to the defaults " +
-      "(except ID format, orientation, visualizations, intensity algorithm and file exclusion) and locks them. " +
+      "(except ID format, orientation, visualizations, intensity algorithm and the Statistics page choices) and locks them. " +
       "The project's own settings are kept and come back when ProPASS mode is turned off. Continue?",
       { title: "ProPASS mode", kind: "warning" }))) {
       settingsUi.rev++;
@@ -92,7 +92,7 @@
     {/key}
     <p class="muted small">
       {info.licence.evaluation ? "Always on in evaluation mode (no valid licence, see About)." : info.licence.propass ? "Always on with a ProPASS licence." :
-        "ProPASS default settings and parameters; only ID format, orientation, visualizations, intensity algorithm and file exclusion can be changed."}
+        "ProPASS default settings and parameters; only ID format, orientation, visualizations, intensity algorithm and the Statistics page choices can be changed."}
     </p>
     {#if settingsUi.errors.PROPASS}<p class="error">{settingsUi.errors.PROPASS}</p>{/if}
   </div>
@@ -101,7 +101,7 @@
 
   <h2 class="group">Statistics<HelpLink doc={manual("settings", "statistics-options")} label="Statistics options" /></h2>
   <p class="muted">Options used whenever statistics are generated. The choices made for each statistics run
-    (days, day selection, domains, diary matching, file exclusion, valid days) are on the Statistics page.</p>
+    (table format, days, day selection, domains, diary matching, file exclusion, valid days) are on the Statistics page.</p>
   <SettingsSections ids={["stats", "bouts"]} />
 
   <details class="card">
