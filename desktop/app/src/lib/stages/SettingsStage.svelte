@@ -1,6 +1,8 @@
 <script lang="ts">
-  // Settings of the open project: processing options (settings.schema.json), licence and
-  // ProPASS mode, statistics options (until the Statistics page exists), algorithm parameters.
+  // Settings of the open project: project and mode (licence, ProPASS mode) above, then tabs
+  // (nav.svelte.ts settingsTabs): processing, trunk & calf, quality & figures, statistics
+  // options (settings.schema.json sections) and the algorithm parameters. Each tab shows how many
+  // of its settings differ from the defaults.
   // SPDX-License-Identifier: GPL-3.0-or-later
   import HelpLink from "../components/HelpLink.svelte";
   import { manual } from "../help";
@@ -10,8 +12,28 @@
   import { batch, settingsUi, setSettings, saveSettingsAsDefault, settingsProjectDir, type ParamValue } from "../batch.svelte";
   import SettingsSections from "../components/SettingsSections.svelte";
   import { licenceLabel, propassModeName } from "../licence";
+  import { settingsTabs, settingsTab, selectSettingsTab, type SettingsTabId } from "../nav.svelte";
 
   let info = $derived(batch.info);
+
+  // ---- tabs
+  function changedCount(id: SettingsTabId): number {
+    if (id === "params") return changedParams.length;
+    const secs = settingsTabs.find((t) => t.id === id)!.sections as readonly string[];
+    return (settingsUi.schema?.fields ?? []).filter((f) => secs.includes(f.section) &&
+      JSON.stringify(info?.settings[f.key]) !== JSON.stringify(info?.defaults.settings[f.key])).length;
+  }
+  // arrow keys move between the tabs (WAI-ARIA tabs pattern, automatic activation)
+  function tabKey(e: KeyboardEvent) {
+    const i = settingsTabs.findIndex((t) => t.id === settingsTab.id);
+    const n = settingsTabs.length;
+    const j = e.key === "ArrowRight" ? (i + 1) % n : e.key === "ArrowLeft" ? (i + n - 1) % n :
+      e.key === "Home" ? 0 : e.key === "End" ? n - 1 : -1;
+    if (j < 0) return;
+    e.preventDefault();
+    selectSettingsTab(settingsTabs[j].id);
+    document.getElementById("settings-tab-" + settingsTabs[j].id)?.focus();
+  }
   let connected = $derived(engine.status.state === "connected");
   let running = $derived(batch.running || engine.busy === "batch.run");
   let noProject = $derived(!settingsProjectDir());
@@ -97,17 +119,33 @@
     {#if settingsUi.errors.PROPASS}<p class="error">{settingsUi.errors.PROPASS}</p>{/if}
   </div>
 
-  <SettingsSections ids={["processing", "nonwear", "bedtime", "trunk", "calf", "qc", "output"]} />
+  <div class="tabs" role="tablist" aria-label="Settings groups">
+    {#each settingsTabs as t (t.id)}
+      {@const n = changedCount(t.id)}
+      <button type="button" role="tab" id={"settings-tab-" + t.id} aria-controls={"settings-panel-" + t.id}
+        aria-selected={settingsTab.id === t.id} tabindex={settingsTab.id === t.id ? 0 : -1}
+        class:on={settingsTab.id === t.id} onclick={() => selectSettingsTab(t.id)} onkeydown={tabKey}
+        title={n ? `${n} setting${n === 1 ? "" : "s"} changed from the defaults` : undefined}>
+        {t.label}{#if n}<span class="badge">{n}</span>{/if}
+      </button>
+    {/each}
+  </div>
 
-  <h2 class="group">Statistics<HelpLink doc={manual("settings", "statistics-options")} label="Statistics options" /></h2>
-  <p class="muted">Options used whenever statistics are generated. The choices made for each statistics run
-    (table format, days, day selection, domains, diary matching, file exclusion, valid days) are on the Statistics page.</p>
-  <SettingsSections ids={["stats", "bouts"]} />
-
-  <details class="card">
-    <summary><h2>Algorithm parameters<HelpLink doc={manual("settings", "algorithm-parameters")} label="Algorithm parameters" /></h2>
-      {#if changedParams.length}<span class="muted"> ({changedParams.length} changed)</span>{/if}
-    </summary>
+  <div class="panel" role="tabpanel" id={"settings-panel-" + settingsTab.id} aria-labelledby={"settings-tab-" + settingsTab.id}>
+  {#if settingsTab.id === "processing"}
+    <SettingsSections ids={["processing", "nonwear", "bedtime"]} />
+  {:else if settingsTab.id === "devices"}
+    <SettingsSections ids={["trunk", "calf"]} />
+  {:else if settingsTab.id === "quality"}
+    <SettingsSections ids={["qc", "output"]} />
+  {:else if settingsTab.id === "stats"}
+    <p class="muted intro">Options used whenever statistics are generated. The choices made for each statistics run
+      (table format, days, day selection, domains, diary matching, file exclusion, valid days) are on the Statistics page.
+      <HelpLink doc={manual("settings", "statistics-options")} label="Statistics options" /></p>
+    <SettingsSections ids={["stats", "bouts"]} />
+  {:else}
+  <div class="card">
+    <h2>Algorithm parameters<HelpLink doc={manual("settings", "algorithm-parameters")} label="Algorithm parameters" /></h2>
     <p class="muted">Expert settings of the activity detection and statistics. Change only if you know what they do.</p>
     {#if propass}<p class="warn">Locked in {propassModeName(info?.licence)}.</p>{/if}
     {#if changedParams.length}
@@ -135,16 +173,39 @@
         {/if}
       {/each}
     {/key}
-  </details>
+  </div>
+  {/if}
+  </div>
 {/if}
 
 <style>
   .check { display: inline-flex; align-items: center; gap: 0.4rem; }
   .small { font-size: 0.88em; }
   .error { color: var(--err); }
-  .group { margin-top: 1.5rem; }
-  summary { cursor: pointer; list-style-position: outside; }
-  summary h2 { display: inline; }
+  /* tab bar: stays at the top while a long tab scrolls (main is the scroll container) */
+  .tabs {
+    position: sticky; top: 0; z-index: 2;
+    display: flex; flex-wrap: wrap; gap: 0.25rem;
+    margin: 1.25rem 0 1rem; padding-top: 0.25rem;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+  }
+  .tabs button {
+    display: inline-flex; align-items: center; gap: 0.45rem;
+    padding: 0.5rem 0.9rem; margin-bottom: -1px;
+    background: transparent; color: var(--muted);
+    border: none; border-bottom: 2px solid transparent; border-radius: 0;
+    font-weight: 500;
+  }
+  .tabs button:hover { color: var(--text); background: var(--surface-2); }
+  .tabs button.on { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+  .tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .badge {
+    min-width: 1.25rem; padding: 0 0.35rem; border-radius: 999px;
+    font-size: 0.75rem; line-height: 1.25rem; text-align: center;
+    background: var(--accent-soft); color: var(--accent);
+  }
+  .intro { margin-top: 0; }
   h3 { font-size: 0.98rem; margin: 1rem 0 0.4rem; }
   .params { display: grid; grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr)); gap: 0.3rem 1.5rem; }
   .param { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.15rem 0.4rem; border-left: 3px solid transparent; flex-wrap: wrap; }
