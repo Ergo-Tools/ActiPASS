@@ -8,8 +8,9 @@ function [schema, text] = engineSchema()
 
 persistent cS cT
 if isempty(cT)
-    cT = string(fileread(fullfile(fileparts(mfilename('fullpath')), 'settings.schema.json')));
-    cS = jsondecode(cT);
+    t = string(fileread(fullfile(fileparts(mfilename('fullpath')), 'settings.schema.json')));
+    cS = jsondecode(t); % cache only a file that decodes (a syntax error is reported at every call)
+    cT = t;
 end
 schema = cS;
 text = cT;
