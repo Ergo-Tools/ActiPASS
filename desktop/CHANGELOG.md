@@ -30,7 +30,8 @@ Changes:
 12. Settings page in tabs: Processing, Trunk & calf, Quality & figures, Statistics and Parameters, in a header
     (as on the Quality check page) with the licence and the ProPASS mode check box; the project, its settings
     file and "Save as defaults for new projects" are in a line under it. Each tab shows how many of its settings
-    differ from the defaults, and the app opens the tab used last.
+    differ from the defaults and are in use (settings that are not used now, such as trunk settings with the trunk
+    accelerometer off, are mentioned in the tab's tooltip), and the app opens the tab used last.
 
 ## 2026.12.7-beta (2026-12-08)
 

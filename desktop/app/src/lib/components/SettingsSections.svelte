@@ -23,8 +23,16 @@
   function locked(f: { propass?: boolean }) {
     return !!s?.PROPASS && !f.propass;
   }
+  function differs(f: { key: string }) {
+    return JSON.stringify(s?.[f.key]) !== JSON.stringify(info?.defaults.settings[f.key]);
+  }
+  // changed settings that are shown (fields hidden by showIf are not used now and keep their values)
   function changedIn(id: string) {
-    return fieldsOf(id).filter((f) => !locked(f) && JSON.stringify(s?.[f.key]) !== JSON.stringify(info?.defaults.settings[f.key]));
+    return fieldsOf(id).filter((f) => !locked(f) && fieldVisible(f, s) && differs(f));
+  }
+  // changed settings of a section that is not used now (shown as a hint instead of the fields)
+  function changedHidden(id: string) {
+    return fieldsOf(id).filter(differs).length;
   }
   function restore(id: string) {
     const vals: Record<string, SettingValue> = {};
@@ -45,7 +53,9 @@
           {/if}
         </div>
         {#if !fieldVisible(sec, s)}
-          <p class="muted">{sec.hiddenText ?? "Not used with the current settings."}</p>
+          <p class="muted">{sec.hiddenText ?? "Not used with the current settings."}
+            {#if changedHidden(sec.id)}{@const n = changedHidden(sec.id)}{n} of its settings differ from the defaults; they
+              apply again when it is used.{/if}</p>
         {:else}
           {#each fieldsOf(sec.id) as f (f.key)}
             {#if fieldVisible(f, s)}

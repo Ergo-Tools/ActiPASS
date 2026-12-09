@@ -9,7 +9,7 @@
   import { ask } from "@tauri-apps/plugin-dialog";
   import { engine } from "../engine.svelte";
   import { projectName } from "../project.svelte";
-  import { batch, settingsUi, setSettings, saveSettingsAsDefault, settingsProjectDir, type ParamValue } from "../batch.svelte";
+  import { batch, settingsUi, setSettings, saveSettingsAsDefault, settingsProjectDir, fieldVisible, type ParamValue, type SettingValue } from "../batch.svelte";
   import SettingsSections from "../components/SettingsSections.svelte";
   import { licenceLabel, propassModeName } from "../licence";
   import { settingsTabs, settingsTab, selectSettingsTab, type SettingsTabId } from "../nav.svelte";
@@ -18,11 +18,28 @@
   let info = $derived(batch.info);
 
   // ---- tabs
-  function changedCount(id: SettingsTabId): number {
-    if (id === "params") return changedParams.length;
+  // settings of a tab that differ from the defaults: "used" counts those in use (section and field
+  // shown), "unused" those of hidden sections or fields (e.g. trunk settings with the trunk
+  // accelerometer off): kept in the project, they apply again when they are used
+  function changedCount(id: SettingsTabId): { used: number; unused: number } {
+    if (id === "params") return { used: changedParams.length, unused: 0 };
     const secs = settingsTabs.find((t) => t.id === id)!.sections as readonly string[];
-    return (settingsUi.schema?.fields ?? []).filter((f) => secs.includes(f.section) &&
-      JSON.stringify(info?.settings[f.key]) !== JSON.stringify(info?.defaults.settings[f.key])).length;
+    const schema = settingsUi.schema;
+    const st = info?.settings as Record<string, SettingValue> | undefined;
+    let used = 0, unused = 0;
+    for (const f of schema?.fields ?? []) {
+      if (!secs.includes(f.section) || JSON.stringify(st?.[f.key]) === JSON.stringify(info?.defaults.settings[f.key])) continue;
+      const sec = schema!.sections.find((x) => x.id === f.section);
+      if (fieldVisible(sec ?? {}, st) && fieldVisible(f, st)) used++; else unused++;
+    }
+    return { used, unused };
+  }
+  function countTitle(c: { used: number; unused: number }): string | undefined {
+    const pl = (n: number) => `${n} setting${n === 1 ? "" : "s"}`;
+    const parts = [];
+    if (c.used) parts.push(`${pl(c.used)} changed from the defaults`);
+    if (c.unused) parts.push(`${c.used ? c.unused + " more" : pl(c.unused) + " changed from the defaults"} in settings not used now (kept for when they are used)`);
+    return parts.length ? parts.join("; ") : undefined;
   }
   // arrow keys move between the tabs (WAI-ARIA tabs pattern, automatic activation)
   function tabKey(e: KeyboardEvent) {
@@ -96,12 +113,12 @@
     {#if connected && info}
       <div class="tabs" role="tablist" aria-label="Settings groups">
         {#each settingsTabs as t (t.id)}
-          {@const n = changedCount(t.id)}
+          {@const c = changedCount(t.id)}
           <button type="button" role="tab" id={"settings-tab-" + t.id} aria-controls={"settings-panel-" + t.id}
             aria-selected={settingsTab.id === t.id} tabindex={settingsTab.id === t.id ? 0 : -1}
             class:on={settingsTab.id === t.id} onclick={() => selectSettingsTab(t.id)} onkeydown={tabKey}
-            title={n ? `${n} setting${n === 1 ? "" : "s"} changed from the defaults` : undefined}>
-            {t.label}{#if n}<span class="badge">{n}</span>{/if}
+            title={countTitle(c)}>
+            {t.label}{#if c.used}<span class="badge">{c.used}</span>{:else if c.unused}<span class="dot" aria-label="changed settings not used now"></span>{/if}
           </button>
         {/each}
       </div>
@@ -217,6 +234,8 @@
     font-size: 0.72rem; line-height: 1.15rem; text-align: center;
     background: var(--accent-soft); color: var(--accent);
   }
+  .dot { width: 0.45rem; height: 0.45rem; border-radius: 50%; background: var(--accent); opacity: 0.6; }
+  .tabs button.on .dot { background: var(--accent-text); }
   .tabs button.on .badge { background: var(--accent-text); color: var(--accent); }
   .mode { font-weight: 500; }
   .licence { padding: 0.15rem 0.6rem; border: 1px solid var(--border); border-radius: 999px; font-size: 0.86rem; color: var(--muted); background: var(--surface); }
