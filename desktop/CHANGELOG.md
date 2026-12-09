@@ -23,6 +23,8 @@ Changes:
    the figure or table fills the window without scrolling the page. The Figure view gives the figure as much
    height as possible: subject controls, flags, batch and figure pages on one compact row, and no frame
    around the figure.
+10. ProPASS mode: all choices of the Statistics page can be changed (before: only File exclusion). The table
+    format moved from the Settings page to the Statistics page and can be changed in ProPASS mode too.
 
 ## 2026.12.7-beta (2026-12-08)
 

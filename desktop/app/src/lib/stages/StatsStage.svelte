@@ -126,7 +126,7 @@
         </div>
       {/if}
     </div>
-    <p class="muted small">Options used as well (Settings page): table format {s.TblFormat}, TAI filter {s.FilterTAI}, walk MET {s.WalkMET},
+    <p class="muted small">Options used as well (Settings page): TAI filter {s.FilterTAI}, walk MET {s.WalkMET},
       bouts {s.genBouts}; valid duration {s.minValidDur} h{#if persOn}; personal data{s.PERSRMR ? " with individual RMR" : ""}{/if}.
       <button class="link" onclick={() => goTo("settings", "stats")}>Statistics options…</button></p>
     {#if blocked}<p class="warn">{blocked}</p>{/if}

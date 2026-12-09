@@ -13,6 +13,8 @@ Changes:
 6. Weekly figures show "No data" for days without data. The pie chart figure has no empty band under its title.
 7. The settings that made the statistics tables are kept in ProjectSettings\Actipass_StatsTables.json in the
    project folder (an existing file in the project folder itself is moved there at the next statistics run).
+8. ProPASS mode: all choices of the statistics panel can be changed (before: only File exclusion), also the
+   table format, which moved from the options dialog to the statistics panel.
 
 Actipass Version 2026.12.7 (2026-12-08)
 #############################################
