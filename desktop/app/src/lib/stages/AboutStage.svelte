@@ -106,7 +106,7 @@
   .top .card:last-child { margin-bottom: 0; }
   @media (max-width: 1000px) { .top { grid-template-columns: 1fr; } }
   /* the licence text has its own line breaks (CR/LF): show them */
-  .lictext { white-space: pre-line; }
+  .lictext { white-space: pre-line; font-size: 0.82em; line-height: 1.4; overflow-wrap: anywhere; }
   .changes { white-space: pre-line; margin: 0.4rem 0 0.6rem; }
   details { margin-bottom: 0.3rem; }
   .small { font-size: 0.88em; }

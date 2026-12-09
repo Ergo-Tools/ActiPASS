@@ -1,5 +1,16 @@
 # Actipass desktop app: change log
 
+## 2026.12.9-beta (2026-12-09)
+
+Released together with the classic Actipass app 2026.12.9.
+
+Changes:
+1. New licences are tied to the computer's system ID as well as a network adapter, so they keep working after
+   a Windows reinstall or when network adapters change. Such licences need Actipass 2026.12.9 or later.
+   Existing licences stay valid.
+2. Licence requests mark virtual and USB network adapters, so the licence is made for a built-in adapter.
+3. About page: the licence details are shown in a smaller font.
+
 ## 2026.12.8-beta (2026-12-08)
 
 Released together with the classic Actipass app 2026.12.8.

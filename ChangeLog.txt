@@ -1,3 +1,12 @@
+Actipass Version 2026.12.9 (2026-12-09)
+#############################################
+
+Changes:
+1. New licences are tied to the computer's system ID as well as a network adapter, so they keep working after
+   a Windows reinstall or when network adapters change. Such licences need Actipass 2026.12.9 or later.
+   Existing licences stay valid (also in the CLI).
+2. Licence requests mark virtual and USB network adapters, so the licence is made for a built-in adapter.
+
 Actipass Version 2026.12.8 (2026-12-08)
 #############################################
 
