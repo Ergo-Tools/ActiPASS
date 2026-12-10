@@ -69,6 +69,7 @@ Please contact developers via email to receive a compiled executable version of 
 | [`utils/`](utils) | readers for the supported accelerometer file formats | BSD-3-Clause |
 | [`conf/`](conf) | example settings and algorithm parameter files | BSD-3-Clause |
 | [`main/`](main) | example workflow script | BSD-3-Clause |
+| [`examples/`](examples) | code for inspiration, related to Actipass but not part of it (e.g. time-syncing a thigh and a wrist accelerometer) | BSD-3-Clause |
 | [`cli/`](cli) | Actipass CLI (command-line version for previews and feedback) | GPL-3.0-or-later |
 | [`desktop/`](desktop) | Actipass desktop app (user interface; the processing engine is distributed in compiled form) | GPL-3.0-or-later |
 | [`docs/`](docs) | documentation files (diary example, variable definitions) | |
