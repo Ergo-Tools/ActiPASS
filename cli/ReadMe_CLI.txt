@@ -43,7 +43,7 @@ Execution settings:
 * Figures are always the quality-check figures (the Visualizations setting is not used).
 * Settings used as in the Actipass app: thigh reference position (auto1, auto2, diary or default, with the
   same fallbacks), lying algorithm, non-wear trimming, flips/rotations, cadence algorithm (FFT or Motus;
-  Wavelet1/Wavelet2 are not part of the CLI and FFT is used instead), bedtime and sleep algorithms
+  Wavelet1/Wavelet2 are not part of the CLI and FFT is used instead), time-in-bed and sleep algorithms
   (lying, time-in-bed, sleep and non-wear-correction choices that do not work together are changed as in
   the app, with a warning; trunk lying becomes auto as the CLI has no trunk accelerometer),
   calibration method (auto, file or off) and the outlier limits (minimum valid wear time, walking, other
@@ -144,7 +144,7 @@ Steps          number of steps; avgCadence: mean cadence (steps/min) of walking,
 nRises         number of rises from sitting or lying
 SlowWalk, FastWalk  walking below / at or above the slow/fast walking threshold (Threshold_slowfastwalk)
 SitLie         all sitting and lying (Lie, Sit, SlpIBD and LieStill)
-SleepInt, TimeInBed  sleep interval and time in bed (empty when not detected: bedtime detection off or
+SleepInt, TimeInBed  sleep interval and time in bed (empty when not detected: time-in-bed detection off or
                failed, or sleep algorithm off; then SlpIBD and LieStill are empty too, and LieStill is empty
                unless the sleep algorithm is InOut-Bed)
 thighRef       thigh reference position (degrees); refPosInfo: its method and angles
